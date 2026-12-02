@@ -118,11 +118,26 @@ class PlaylistRepository(private val context: Context) {
             AddProgress.text.value = "0 MB"
             var channels: List<Channel> = emptyList()
             var failure: Exception? = null
-            try {
-                fetchTo(url, tmp)
-                channels = parseFile(tmp)
-            } catch (e: HttpStatusException) {
-                failure = e
+            // سيرفرات Xtream الكبيرة بتبطّأ/بتقطع تحميل get.php: نبدأ بـ player_api.php (أخف) وبعدين نرجع للقديم
+            if (isXtreamUrl(url)) {
+                try {
+                    buildFromApi(url, tmp)
+                    channels = parseFile(tmp)
+                } catch (e: InvalidCredentialsException) {
+                    throw e
+                } catch (e: Exception) {
+                    channels = emptyList()
+                    tmp.delete()
+                }
+            }
+            if (channels.isEmpty()) {
+                AddProgress.text.value = "0 MB"
+                try {
+                    fetchTo(url, tmp)
+                    channels = parseFile(tmp)
+                } catch (e: HttpStatusException) {
+                    failure = e
+                }
             }
             // get.php عادةً مبيرجّعش المسلسلات: نكمّلها من player_api.php (best effort)
             if (channels.isNotEmpty() && isXtreamUrl(url) && channels.none { it.kind() == Kind.Series }) {
@@ -171,13 +186,23 @@ class PlaylistRepository(private val context: Context) {
         var last: HttpStatusException? = null
         for (ua in userAgents) {
             val request = Request.Builder().url(url).header("User-Agent", ua).build()
-            client.newCall(request).execute().use { resp ->
-                if (resp.isSuccessful) {
-                    sink(resp.body ?: throw EmptyPlaylistException())
-                    return
+            var attempt = 0
+            while (true) {
+                try {
+                    client.newCall(request).execute().use { resp ->
+                        if (resp.isSuccessful) {
+                            sink(resp.body ?: throw EmptyPlaylistException())
+                            return
+                        }
+                        last = HttpStatusException(resp.code)
+                        if (resp.code != 403 && resp.code != 404) throw last!!
+                    }
+                    break
+                } catch (e: java.net.SocketException) {
+                    // الاتصال اتقطع في النص (سيرفرات IPTV كتير بتعمل كده): نعيد المحاولة مرتين
+                    if (++attempt > 2 || e.message == "Socket closed" || e.message == "Canceled") throw e
+                    Thread.sleep(1500)
                 }
-                last = HttpStatusException(resp.code)
-                if (resp.code != 403 && resp.code != 404) throw last!!
             }
         }
         throw last ?: HttpStatusException(404)
@@ -208,6 +233,7 @@ class PlaylistRepository(private val context: Context) {
     private fun apiGet(base: String, user: String, pass: String, action: String?): String {
         val url = "$base/player_api.php?username=${Uri.encode(user)}&password=${Uri.encode(pass)}" +
             (action?.let { "&action=$it" } ?: "")
+        AddProgress.text.value = "API: " + (action ?: "login")
         var text = ""
         httpGet(url) { text = it.string() }
         return text

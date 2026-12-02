@@ -635,3 +635,7 @@
 - لسه ماتجربش لحد ما الـ build يبقى أخضر.
 
 ## 2026-12-02 — Add-playlist: progress counter (MB/stage), Cancel button, unknown errors now show exception type+message (to diagnose smarts-on.to hang). Unverified until build is green.
+
+## 2026-12-02 (2) — Xtream add: try player_api.php first (get.php stalled at ~2MB on smarts-on.to), fall back to get.php. Progress shows API stage. Unverified until build green.
+
+## 2026-12-02 (3) — httpGet retries twice on SocketException (connection abort seen on smarts-on.to). Unverified until build green.
