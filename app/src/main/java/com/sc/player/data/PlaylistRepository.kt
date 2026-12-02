@@ -269,12 +269,15 @@ class PlaylistRepository(private val context: Context) {
         for (base in candidateBases(url)) {
             try {
                 checkAuth(apiGet(base, user, pass, null))
-                val liveCats = optionalArray(base, user, pass, "get_live_categories")
-                val live = optionalArray(base, user, pass, "get_live_streams")
-                val vodCats = optionalArray(base, user, pass, "get_vod_categories")
-                val vod = optionalArray(base, user, pass, "get_vod_streams")
-                val seriesCats = optionalArray(base, user, pass, "get_series_categories")
-                val series = optionalArray(base, user, pass, "get_series")
+                // الستة طلبات بالتوازي بدل واحد ورا التاني (أسرع بكتير)
+                val actions = listOf("get_live_categories", "get_live_streams", "get_vod_categories",
+                    "get_vod_streams", "get_series_categories", "get_series")
+                val pool = java.util.concurrent.Executors.newFixedThreadPool(6)
+                val res = try {
+                    actions.map { a -> pool.submit<JSONArray?> { optionalArray(base, user, pass, a) } }.map { it.get() }
+                } finally { pool.shutdown() }
+                val liveCats = res[0]; val live = res[1]; val vodCats = res[2]
+                val vod = res[3]; val seriesCats = res[4]; val series = res[5]
                 tmp.bufferedWriter().use { w ->
                     xtreamToM3u(w, base, user, pass, liveCats, live, vodCats, vod, seriesCats, series)
                 }

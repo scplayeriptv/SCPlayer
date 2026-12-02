@@ -639,3 +639,5 @@
 ## 2026-12-02 (2) — Xtream add: try player_api.php first (get.php stalled at ~2MB on smarts-on.to), fall back to get.php. Progress shows API stage. Unverified until build green.
 
 ## 2026-12-02 (3) — httpGet retries twice on SocketException (connection abort seen on smarts-on.to). Unverified until build green.
+
+## 2026-12-02 (4) — Xtream API build: the 6 player_api requests now run in parallel (speed). Unverified until build green.
