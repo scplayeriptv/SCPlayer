@@ -384,6 +384,26 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
             player.playWhenReady = true
         }
     }
+    // مراقب التجمّد: لو الصورة واقفة (تحميل أو فريم ثابت) أكتر من 9 ثواني من غير ما المستخدم يعمل pause → نعيد الاتصال
+    LaunchedEffect(player, autoReconnect) {
+        var lastPos = -1L
+        var stuck = 0
+        while (true) {
+            delay(1000)
+            val live = player.isCurrentMediaItemLive || player.duration == androidx.media3.common.C.TIME_UNSET
+            if (!autoReconnect || !live || !player.playWhenReady || error != null ||
+                player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
+                stuck = 0; lastPos = -1L; continue
+            }
+            val pos = player.currentPosition
+            if (pos == lastPos) stuck++ else { stuck = 0; lastPos = pos }
+            if (stuck >= 9) {
+                stuck = 0; lastPos = -1L
+                attempt = maxOf(1, minOf(attempt, 2))
+                retryKey++
+            }
+        }
+    }
     // لو اشتغل 20 ثانية متواصل نصفّر العدّاد
     LaunchedEffect(playing) {
         if (playing) {

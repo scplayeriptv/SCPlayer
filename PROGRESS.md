@@ -641,3 +641,5 @@
 ## 2026-12-02 (3) — httpGet retries twice on SocketException (connection abort seen on smarts-on.to). Unverified until build green.
 
 ## 2026-12-02 (4) — Xtream API build: the 6 player_api requests now run in parallel (speed). Unverified until build green.
+
+## 2026-12-02 (5) — ExoPlayer live stall watchdog: if position frozen 9s while playing → auto reconnect (video showed frozen frames with no recovery). Does not cover the mpv engine. Unverified until build green.
