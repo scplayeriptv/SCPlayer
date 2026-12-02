@@ -27,7 +27,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
-import android.view.SurfaceView
+
 import android.view.WindowManager
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
@@ -640,7 +640,7 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
                 else -> fit
             }
             AndroidView(
-                factory = { c -> SurfaceView(c).also { player.setVideoSurfaceView(it) } },
+                factory = { c -> android.view.TextureView(c).also { player.setVideoTextureView(it) } },
                 modifier = Modifier.requiredSize(w, h),
             )
             AndroidView(factory = { subtitleView }, modifier = Modifier.fillMaxSize())

@@ -643,3 +643,5 @@
 ## 2026-12-02 (4) — Xtream API build: the 6 player_api requests now run in parallel (speed). Unverified until build green.
 
 ## 2026-12-02 (5) — ExoPlayer live stall watchdog: if position frozen 9s while playing → auto reconnect (video showed frozen frames with no recovery). Does not cover the mpv engine. Unverified until build green.
+
+## 2026-12-02 (6) — ExoPlayer video view: SurfaceView -> TextureView so changing zoom/aspect no longer recreates the surface (was freezing several seconds). Unverified until build green; TextureView may use slightly more battery.
