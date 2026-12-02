@@ -633,3 +633,5 @@
 ## Pro في الشاشة الرئيسية (بلاطة مضمونة)
 - Launcher: بلاطة "Pro" ذهبية في صف البلاطات الصغيرة (عرضي وطولي) بتفتح ProSheet، بالإضافة لكبسولة PRO جنب الشعار.
 - لسه ماتجربش لحد ما الـ build يبقى أخضر.
+
+## 2026-12-02 — Add-playlist: progress counter (MB/stage), Cancel button, unknown errors now show exception type+message (to diagnose smarts-on.to hang). Unverified until build is green.

@@ -45,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -213,6 +214,7 @@ private fun FormCard(state: AddState, vm: AddPlaylistViewModel, modifier: Modifi
     var user by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
     val loading = state is AddState.Loading
+    val progressText by com.sc.player.data.AddProgress.text.collectAsState()
     val ctx = LocalContext.current
     var qrError by remember { mutableStateOf<String?>(null) }
     val qrInvalid = stringResource(R.string.qr_invalid)
@@ -324,11 +326,19 @@ private fun FormCard(state: AddState, vm: AddPlaylistViewModel, modifier: Modifi
         }
 
         GradientButton(
-            text = if (loading) stringResource(R.string.loading) else "✓  " + stringResource(R.string.add_and_watch),
+            text = if (loading) stringResource(R.string.loading) + (progressText.takeIf { it.isNotBlank() }?.let { "  $it" } ?: "") else "✓  " + stringResource(R.string.add_and_watch),
             modifier = Modifier.fillMaxWidth(),
             enabled = canSubmit,
         ) {
             if (tab == 0) vm.addM3u(name, url) else vm.addXtream(name, server, user, pass)
+        }
+        if (loading) {
+            Text(
+                "✕  " + stringResource(R.string.cancel),
+                color = Color(0xFFFCA5A5), fontSize = 16.sp,
+                modifier = Modifier.fillMaxWidth().clickable { vm.cancel() }.padding(12.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
         }
     }
 }

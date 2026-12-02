@@ -23,7 +23,11 @@ fun xtreamUrl(server: String, user: String, pass: String): String {
     return "$s/get.php?username=${Uri.encode(user.trim())}&password=${Uri.encode(pass.trim())}&type=m3u_plus&output=ts"
 }
 
+/** نص تقدّم بسيط بيظهر في شاشة إضافة القائمة (حجم متنزّل / المرحلة). */
+object AddProgress { val text = kotlinx.coroutines.flow.MutableStateFlow("") }
+
 class PlaylistRepository(private val context: Context) {
+    fun cancelAll() { client.dispatcher.cancelAll() }
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
@@ -111,6 +115,7 @@ class PlaylistRepository(private val context: Context) {
         val dest = listFile(id)
         val tmp = File(dest.parentFile, dest.name + ".tmp")
         try {
+            AddProgress.text.value = "0 MB"
             var channels: List<Channel> = emptyList()
             var failure: Exception? = null
             try {
@@ -128,6 +133,7 @@ class PlaylistRepository(private val context: Context) {
             if (channels.isEmpty()) {
                 if (isXtreamUrl(url)) {
                     // get.php مقفول أو بيرجّع 404/فاضي: نجرّب player_api.php (بيفرّق بين باسورد غلط وسيرفر مش Xtream)
+                    AddProgress.text.value = "API…"
                     buildFromApi(url, tmp)
                     channels = parseFile(tmp)
                 } else {
@@ -137,6 +143,7 @@ class PlaylistRepository(private val context: Context) {
             if (channels.isEmpty()) throw EmptyPlaylistException()
             dest.delete()
             if (!tmp.renameTo(dest)) throw java.io.IOException("could not store playlist")
+            AddProgress.text.value = "${channels.size}"
             ChannelCache.put(id, dest.lastModified(), channels)
             writeBin(binFile(id), dest.lastModified(), channels)
             return channels
@@ -177,7 +184,25 @@ class PlaylistRepository(private val context: Context) {
     }
 
     private fun fetchTo(url: String, tmp: File) {
-        httpGet(url) { body -> body.byteStream().use { input -> tmp.outputStream().use { out -> input.copyTo(out) } } }
+        httpGet(url) { body ->
+            body.byteStream().use { input ->
+                tmp.outputStream().use { out ->
+                    val buf = ByteArray(65536)
+                    var total = 0L
+                    var lastShown = 0L
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        total += n
+                        if (total - lastShown >= 262144) {
+                            lastShown = total
+                            AddProgress.text.value = "%.1f MB".format(total / 1048576.0)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private fun apiGet(base: String, user: String, pass: String, action: String?): String {

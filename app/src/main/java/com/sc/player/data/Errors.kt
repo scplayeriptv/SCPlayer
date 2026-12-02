@@ -14,5 +14,5 @@ fun friendlyError(ctx: Context, e: Throwable): String = when (e) {
     is InvalidCredentialsException -> ctx.getString(R.string.err_credentials)
     is EmptyPlaylistException -> ctx.getString(R.string.err_empty)
     is IllegalArgumentException -> ctx.getString(R.string.err_url)
-    else -> ctx.getString(R.string.err_unknown)
+    else -> ctx.getString(R.string.err_unknown) + "\n(" + e.javaClass.simpleName + (e.message?.let { ": " + it.take(120) } ?: "") + ")"
 }
