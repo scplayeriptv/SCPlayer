@@ -41,7 +41,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -110,9 +112,25 @@ fun ContentScreen(
     var highlighted by remember { mutableStateOf<Channel?>(null) }
     var previewCh by remember { mutableStateOf<Channel?>(null) }
 
-    val groups = remember(items) { items.groupingBy { it.group }.eachCount().entries.toList() }
-    val favCount = remember(items, favs) { items.count { it.url in favs } }
+    val baseGroups = remember(items) { items.groupingBy { it.group }.eachCount().entries.toList() }
     val ctx = LocalContext.current
+    val userPrefs = remember { UserPrefs(ctx) }
+    var catMode by remember(kind) { mutableIntStateOf(userPrefs.catMode(kind.name)) }
+    var catOrder by remember(kind) { mutableStateOf(userPrefs.catOrder(kind.name)) }
+    var favOrder by remember { mutableStateOf(userPrefs.favOrder()) }
+    var orderDialog by remember { mutableIntStateOf(0) }
+    DisposableEffect(Unit) {
+        OrderBus.handler = { orderDialog = it }
+        onDispose { OrderBus.handler = null }
+    }
+    val groups = remember(baseGroups, catMode, catOrder) {
+        when (catMode) {
+            1 -> baseGroups.sortedBy { it.key.lowercase() }
+            2 -> { val idx = catOrder.withIndex().associate { it.value to it.index }; baseGroups.sortedBy { idx[it.key] ?: Int.MAX_VALUE } }
+            else -> baseGroups
+        }
+    }
+    val favCount = remember(items, favs) { items.count { it.url in favs } }
     val vod = kind == Kind.Movies || kind == Kind.Series
     // "أكمل المشاهدة": الأفلام/المسلسلات من مواضع المشاهدة، والقنوات/الراديو من آخر المشاهَد
     val cont by produceState(emptyList<Channel>(), items, kind) {
@@ -134,12 +152,13 @@ fun ContentScreen(
             debounced = query
         }
     }
-    val filtered by produceState(items, items, selected, debounced, favs, cont, fresh, sortMode) {
+    val filtered by produceState(items, items, selected, debounced, favs, cont, fresh, sortMode, favOrder) {
         val q = debounced.trim()
         val sel = selected
         val fav = favs
         val contRank = cont.withIndex().associate { it.value.url to it.index }
         val newRank = fresh.withIndex().associate { it.value.url to it.index }
+        val favRank = favOrder.withIndex().associate { it.value to it.index }
         value = withContext(Dispatchers.Default) {
             val list = items.filter {
                 val inCategory = when (sel) {
@@ -154,6 +173,7 @@ fun ContentScreen(
             when {
                 sel == CONT_KEY -> list.sortedBy { contRank[it.url] ?: Int.MAX_VALUE }
                 sel == NEW_KEY -> list.sortedBy { newRank[it.url] ?: Int.MAX_VALUE }
+                sel == FAV_KEY && sortMode == 0 -> list.sortedBy { favRank[it.url] ?: Int.MAX_VALUE }
                 sortMode == 1 -> list.sortedBy { it.name.lowercase() }
                 sortMode == 2 -> list.sortedByDescending { it.name.lowercase() }
                 sortMode == 3 -> list.sortedBy { newRank[it.url] ?: Int.MAX_VALUE }
@@ -184,6 +204,36 @@ fun ContentScreen(
         else -> sel
     }
     val searchHint = stringResource(R.string.search_hint)
+
+    if (orderDialog == 1) {
+        ReorderDialog(
+            title = stringResource(R.string.order_cats_title),
+            showModes = true,
+            initialMode = catMode,
+            items = groups.map { it.key },
+            labelOf = { it },
+            onSave = { m, list ->
+                catMode = m
+                catOrder = list
+                userPrefs.setCatMode(kind.name, m)
+                if (m == 2) userPrefs.setCatOrder(kind.name, list)
+            },
+            onClose = { orderDialog = 0 },
+        )
+    } else if (orderDialog == 2) {
+        val favRank = favOrder.withIndex().associate { it.value to it.index }
+        val favItems = items.filter { it.url in favs }.sortedBy { favRank[it.url] ?: Int.MAX_VALUE }
+        val nameOf = favItems.associate { it.url to it.name }
+        ReorderDialog(
+            title = stringResource(R.string.order_favs_title),
+            showModes = false,
+            initialMode = 2,
+            items = favItems.map { it.url },
+            labelOf = { nameOf[it] ?: it },
+            onSave = { _, list -> favOrder = list; userPrefs.setFavOrder(list) },
+            onClose = { orderDialog = 0 },
+        )
+    }
 
     // نتائج القسم (قنوات/بوسترات) — بتتعرض جوه اللوحة الملوّنة
     val results: @Composable () -> Unit = {
@@ -492,6 +542,9 @@ private fun SortMenu(mode: Int, onPick: (Int) -> Unit) {
             labels.forEachIndexed { i, l ->
                 androidx.compose.material3.DropdownMenuItem(text = { Text(l) }, onClick = { onPick(i); open = false })
             }
+            androidx.compose.material3.HorizontalDivider()
+            androidx.compose.material3.DropdownMenuItem(text = { Text("⇅ " + stringResource(R.string.order_cats)) }, onClick = { OrderBus.handler?.invoke(1); open = false })
+            androidx.compose.material3.DropdownMenuItem(text = { Text("⇅ " + stringResource(R.string.order_favs)) }, onClick = { OrderBus.handler?.invoke(2); open = false })
         }
     }
 }
@@ -983,3 +1036,6 @@ private fun FlatCategoryPanel(
         }
     }
 }
+
+/** جسر بسيط بين قائمة الترتيب (SortMenu) ونوافذ الترتيب اللي في ContentScreen. */
+private object OrderBus { var handler: ((Int) -> Unit)? = null }

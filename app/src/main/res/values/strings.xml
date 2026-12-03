@@ -55,6 +55,14 @@
     <string name="set_language">Language</string>
     <string name="set_language_system">System default</string>
     <string name="bg_filling">Loading movies and series in the background…</string>
+    <string name="order_cats">Arrange categories…</string>
+    <string name="order_favs">Arrange favorites…</string>
+    <string name="order_cats_title">Arrange categories</string>
+    <string name="order_favs_title">Arrange favorites</string>
+    <string name="order_mode_server">Server order</string>
+    <string name="order_mode_az">A–Z</string>
+    <string name="order_mode_custom">My order</string>
+    <string name="order_save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="update_title">Update available</string>
     <string name="update_text">A newer version of SC Player is available (build %1$d). Update now?</string>

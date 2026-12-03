@@ -659,3 +659,5 @@
 ## 2026-12-03 (6) — Keep screen on via ref-counted ScreenOn (MiniPlayer preview + both full players) so the phone does not sleep after ~15s. Account add measured ~14s total on smarts-on.to (live 2.3MB 1s, vod 6.4MB 3s, rest series/parse). Unverified until build green.
 
 ## 2026-12-03 (7) — Fast add: Xtream playlists enter after login + live only (~1-2s); movies/series download in background from Home (partial flag in prefs "sc_partial"). Unverified until build green.
+
+## 2026-12-03 (8) — Ordering: SortMenu dropdown got "Arrange categories…" (server / A-Z / my order with up/down/top buttons, per kind) and "Arrange favorites…" (manual order, used when sort = default inside Favorites). Prefs: catmode_/catorder_/favorder in sc_user. Unverified until build green.

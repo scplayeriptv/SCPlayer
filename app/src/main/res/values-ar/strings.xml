@@ -54,6 +54,14 @@
     <string name="set_language">اللغة</string>
     <string name="set_language_system">لغة النظام</string>
     <string name="bg_filling">جاري تحميل الأفلام والمسلسلات في الخلفية…</string>
+    <string name="order_cats">ترتيب التصنيفات…</string>
+    <string name="order_favs">ترتيب المفضلة…</string>
+    <string name="order_cats_title">ترتيب التصنيفات</string>
+    <string name="order_favs_title">ترتيب المفضلة</string>
+    <string name="order_mode_server">زي السيرفر</string>
+    <string name="order_mode_az">أ–ي</string>
+    <string name="order_mode_custom">ترتيبي أنا</string>
+    <string name="order_save">حفظ</string>
     <string name="cancel">إلغاء</string>
     <string name="update_title">تحديث جديد متاح</string>
     <string name="update_text">يتوفر إصدار أحدث من SC Player (%1$d). هل تريد التحديث الآن؟</string>

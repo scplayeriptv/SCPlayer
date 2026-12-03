@@ -17,6 +17,15 @@ class UserPrefs(context: Context) {
         return cur
     }
 
+    // ---- ترتيب التصنيفات والمفضلة (من اختيار المستخدم) ----
+    fun catMode(kind: String): Int = sp.getInt(k("catmode_$kind"), 0)
+    fun setCatMode(kind: String, mode: Int) { sp.edit().putInt(k("catmode_$kind"), mode).apply() }
+    fun catOrder(kind: String): List<String> =
+        sp.getString(k("catorder_$kind"), "").orEmpty().split("\n").filter { it.isNotEmpty() }
+    fun setCatOrder(kind: String, list: List<String>) { sp.edit().putString(k("catorder_$kind"), list.joinToString("\n")).apply() }
+    fun favOrder(): List<String> = sp.getString(k("favorder"), "").orEmpty().split("\n").filter { it.isNotEmpty() }
+    fun setFavOrder(list: List<String>) { sp.edit().putString(k("favorder"), list.joinToString("\n")).apply() }
+
     /** القائمة اللي المستخدم فاتحها آخر مرة. */
     fun activePlaylist(): String? = sp.getString("active", null)
 
