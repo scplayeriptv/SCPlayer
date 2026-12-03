@@ -121,6 +121,14 @@ fun HomeScreen(
         if (epg.load(p)) epgTick++
     }
 
+    // الإضافة السريعة: القنوات المباشرة دخلت علطول، والأفلام والمسلسلات بتتحمّل هنا في الخلفية
+    LaunchedEffect(playlistId) {
+        if (repo.isPartial(playlistId)) {
+            android.widget.Toast.makeText(ctx, ctx.getString(R.string.bg_filling), android.widget.Toast.LENGTH_SHORT).show()
+            if (repo.refresh(playlistId).isSuccess) reloadKey++
+        }
+    }
+
     ScreenBackground {
         UpdatePrompt()
         val channels = loaded

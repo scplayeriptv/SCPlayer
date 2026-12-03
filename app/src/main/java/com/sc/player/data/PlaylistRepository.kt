@@ -34,6 +34,10 @@ object AddProgress {
 }
 
 class PlaylistRepository(private val context: Context) {
+    private val partialPrefs get() = context.getSharedPreferences("sc_partial", Context.MODE_PRIVATE)
+    private fun setPartial(id: String, on: Boolean) { partialPrefs.edit().putBoolean(id, on).apply() }
+    /** القائمة اتضافت بسرعة (قنوات مباشرة بس) والأفلام والمسلسلات لسه هتتحمّل في الخلفية. */
+    fun isPartial(id: String) = partialPrefs.getBoolean(id, false)
     fun cancelAll() { client.dispatcher.cancelAll() }
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -119,7 +123,7 @@ class PlaylistRepository(private val context: Context) {
      * ينزّل القائمة مباشرة في ملف (من غير ما تتحمّل كلها في الذاكرة)، ويحلّلها بالسطر،
      * وبعدين يستبدل الملف القديم. يرجّع القنوات.
      */
-    private fun download(url: String, id: String): List<Channel> {
+    private fun download(url: String, id: String, liveOnly: Boolean = false): List<Channel> {
         val dest = listFile(id)
         val tmp = File(dest.parentFile, dest.name + ".tmp")
         try {
@@ -127,12 +131,14 @@ class PlaylistRepository(private val context: Context) {
             AddProgress.text.value = "0 MB"
             var channels: List<Channel> = emptyList()
             var failure: Exception? = null
+            var partial = false
             // سيرفرات Xtream الكبيرة بتبطّأ/بتقطع تحميل get.php: نبدأ بـ player_api.php (أخف) وبعدين نرجع للقديم
             if (isXtreamUrl(url)) {
                 try {
-                    buildFromApi(url, tmp)
+                    buildFromApi(url, tmp, liveOnly)
                     AddProgress.phase("parse")
                     channels = parseFile(tmp)
+                    partial = liveOnly && channels.isNotEmpty()
                 } catch (e: InvalidCredentialsException) {
                     throw e
                 } catch (e: Exception) {
@@ -150,7 +156,7 @@ class PlaylistRepository(private val context: Context) {
                 }
             }
             // get.php عادةً مبيرجّعش المسلسلات: نكمّلها من player_api.php (best effort)
-            if (channels.isNotEmpty() && isXtreamUrl(url) && channels.none { it.kind() == Kind.Series }) {
+            if (!partial && channels.isNotEmpty() && isXtreamUrl(url) && channels.none { it.kind() == Kind.Series }) {
                 if (runCatching { addSeriesFromApi(url, tmp) }.getOrDefault(false)) {
                     channels = runCatching { parseFile(tmp) }.getOrDefault(channels)
                 }
@@ -169,6 +175,7 @@ class PlaylistRepository(private val context: Context) {
             dest.delete()
             if (!tmp.renameTo(dest)) throw java.io.IOException("could not store playlist")
             AddProgress.phase("save ${channels.size}")
+            setPartial(id, partial)
             ChannelCache.put(id, dest.lastModified(), channels)
             writeBin(binFile(id), dest.lastModified(), channels)
             return channels
@@ -181,7 +188,7 @@ class PlaylistRepository(private val context: Context) {
     suspend fun add(name: String, url: String): Result<Playlist> = withContext(Dispatchers.IO) {
         runCatching {
             val playlist = Playlist(UUID.randomUUID().toString(), name, url)
-            download(url, playlist.id)
+            download(url, playlist.id, liveOnly = isXtreamUrl(url))
             save(playlists() + playlist)
             playlist
         }
@@ -278,7 +285,7 @@ class PlaylistRepository(private val context: Context) {
     }
 
     /** يبني ملف M3U من player_api.php لو get.php مش شغّال. */
-    private fun buildFromApi(url: String, tmp: File) {
+    private fun buildFromApi(url: String, tmp: File, liveOnly: Boolean = false) {
         val u = Uri.parse(url)
         val user = u.getQueryParameter("username") ?: throw InvalidCredentialsException()
         val pass = u.getQueryParameter("password") ?: throw InvalidCredentialsException()
@@ -301,11 +308,12 @@ class PlaylistRepository(private val context: Context) {
                 }
                 if (!loggedIn) throw HttpStatusException(404)
                 // الستة طلبات بالتوازي بدل واحد ورا التاني (أسرع بكتير)
-                val actions = listOf("get_live_categories", "get_live_streams", "get_vod_categories",
+                val actions = if (liveOnly) listOf("get_live_categories", "get_live_streams", "", "", "", "")
+                else listOf("get_live_categories", "get_live_streams", "get_vod_categories",
                     "get_vod_streams", "get_series_categories", "get_series")
                 val pool = java.util.concurrent.Executors.newFixedThreadPool(3)
                 val res = try {
-                    actions.map { a -> pool.submit<JSONArray?> { optionalArray(base, user, pass, a) } }.map { it.get() }
+                    actions.map { a -> pool.submit<JSONArray?> { if (a.isEmpty()) null else optionalArray(base, user, pass, a) } }.map { it.get() }
                 } finally { pool.shutdown() }
                 val liveCats = res[0]; val live = res[1]; val vodCats = res[2]
                 val vod = res[3]; val seriesCats = res[4]; val series = res[5]
