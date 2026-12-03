@@ -221,21 +221,21 @@ fun MpvPlayerScreen(startIndex: Int, onBack: () -> Unit, onFail: () -> Unit) {
         }
     }
 
+    // بنغيّر بس الخصائص اللي اتغيرت فعلًا (من غير إعادة ضبط الكل كل مرة)، علشان mpv ميعملش إعادة بناء للفيديو ويقف
+    val appliedAspect = remember { HashMap<String, String>() }
     fun applyAspect(mode: Int) {
         if (started != true) return
-        engine.setString("keepaspect", "yes")
-        engine.setString("panscan", "0")
-        engine.setString("video-zoom", "0")
-        engine.setString("video-aspect-override", "-1")
-        when (mode) {
-            1 -> engine.setString("keepaspect", "no")
-            2 -> engine.setString("panscan", "1.0")
-            3 -> engine.setString("video-aspect-override", "16:9")
-            4 -> engine.setString("video-aspect-override", "4:3")
-            5 -> engine.setString("video-aspect-override", "21:9")
-            6 -> engine.setString("video-zoom", "0.3219")
-            7 -> engine.setString("video-zoom", "0.585")
-            8 -> engine.setString("video-zoom", "0.807")
+        val want = mapOf(
+            "keepaspect" to if (mode == 1) "no" else "yes",
+            "panscan" to if (mode == 2) "1.0" else "0",
+            "video-aspect-override" to when (mode) { 3 -> "16:9"; 4 -> "4:3"; 5 -> "21:9"; else -> "-1" },
+            "video-zoom" to when (mode) { 6 -> "0.3219"; 7 -> "0.585"; 8 -> "0.807"; else -> "0" },
+        )
+        for ((k, v) in want) {
+            if (appliedAspect[k] != v) {
+                engine.setString(k, v)
+                appliedAspect[k] = v
+            }
         }
     }
     LaunchedEffect(aspect, started, surfaceReady) { if (surfaceReady) applyAspect(aspect) }

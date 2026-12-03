@@ -645,3 +645,7 @@
 ## 2026-12-02 (5) — ExoPlayer live stall watchdog: if position frozen 9s while playing → auto reconnect (video showed frozen frames with no recovery). Does not cover the mpv engine. Unverified until build green.
 
 ## 2026-12-02 (6) — ExoPlayer video view: SurfaceView -> TextureView so changing zoom/aspect no longer recreates the surface (was freezing several seconds). Unverified until build green; TextureView may use slightly more battery.
+
+## 2026-12-03 — Video view fixed at Fit size + graphicsLayer scale for zoom/stretch modes (no layout resize). Unverified until build green; ask user to confirm app version updated.
+
+## 2026-12-03 (2) — mpv: applyAspect now sets only the changed properties (no reset-all each time) to avoid video reconfig stalls. Unverified until build green.

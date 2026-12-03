@@ -641,7 +641,11 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
             }
             AndroidView(
                 factory = { c -> android.view.TextureView(c).also { player.setVideoTextureView(it) } },
-                modifier = Modifier.requiredSize(w, h),
+                // حجم الـ View ثابت (Fit)، والتكبير/التمديد بيتم بـ scale على الـ GPU: من غير ما الصورة تتعاد ولا تقف
+                modifier = Modifier.requiredSize(fit.first, fit.second).graphicsLayer {
+                    scaleX = if (fit.first.value > 0f) w / fit.first else 1f
+                    scaleY = if (fit.second.value > 0f) h / fit.second else 1f
+                },
             )
             AndroidView(factory = { subtitleView }, modifier = Modifier.fillMaxSize())
         }
