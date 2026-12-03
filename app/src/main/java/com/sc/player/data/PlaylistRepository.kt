@@ -24,7 +24,14 @@ fun xtreamUrl(server: String, user: String, pass: String): String {
 }
 
 /** نص تقدّم بسيط بيظهر في شاشة إضافة القائمة (حجم متنزّل / المرحلة). */
-object AddProgress { val text = kotlinx.coroutines.flow.MutableStateFlow("") }
+object AddProgress {
+    val text = kotlinx.coroutines.flow.MutableStateFlow("")
+    @Volatile var t0 = 0L
+    fun phase(label: String) {
+        if (t0 == 0L) t0 = System.currentTimeMillis()
+        text.value = label + "  " + (System.currentTimeMillis() - t0) / 1000 + "s"
+    }
+}
 
 class PlaylistRepository(private val context: Context) {
     fun cancelAll() { client.dispatcher.cancelAll() }
@@ -116,6 +123,7 @@ class PlaylistRepository(private val context: Context) {
         val dest = listFile(id)
         val tmp = File(dest.parentFile, dest.name + ".tmp")
         try {
+            AddProgress.t0 = System.currentTimeMillis()
             AddProgress.text.value = "0 MB"
             var channels: List<Channel> = emptyList()
             var failure: Exception? = null
@@ -123,6 +131,7 @@ class PlaylistRepository(private val context: Context) {
             if (isXtreamUrl(url)) {
                 try {
                     buildFromApi(url, tmp)
+                    AddProgress.phase("parse")
                     channels = parseFile(tmp)
                 } catch (e: InvalidCredentialsException) {
                     throw e
@@ -159,7 +168,7 @@ class PlaylistRepository(private val context: Context) {
             if (channels.isEmpty()) throw EmptyPlaylistException()
             dest.delete()
             if (!tmp.renameTo(dest)) throw java.io.IOException("could not store playlist")
-            AddProgress.text.value = "${channels.size}"
+            AddProgress.phase("save ${channels.size}")
             ChannelCache.put(id, dest.lastModified(), channels)
             writeBin(binFile(id), dest.lastModified(), channels)
             return channels
@@ -240,10 +249,10 @@ class PlaylistRepository(private val context: Context) {
     private fun apiGet(base: String, user: String, pass: String, action: String?): String {
         val url = "$base/player_api.php?username=${Uri.encode(user)}&password=${Uri.encode(pass)}" +
             (action?.let { "&action=$it" } ?: "")
-        AddProgress.text.value = "API: " + (action ?: "login")
         var text = ""
         httpGet(url) { text = it.string() }
         lastSnippet = text.take(80).replace('\n', ' ')
+        AddProgress.phase((action ?: "login") + " ${text.length / 1024}KB")
         return text
     }
 
