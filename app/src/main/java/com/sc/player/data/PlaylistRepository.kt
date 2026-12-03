@@ -180,12 +180,18 @@ class PlaylistRepository(private val context: Context) {
 
     /** يعيد تحميل قائمة موجودة من رابطها. يرجّع عدد القنوات الجديد. */
 
-    private val userAgents = listOf("SCPlayer/0.1 (Android)", "VLC/3.0.18 LibVLC/3.0.18")
+    private val userAgents = listOf(
+        "SCPlayer/0.1 (Android)", "VLC/3.0.18 LibVLC/3.0.18", "IPTVSmartersPro",
+        "okhttp/4.12.0", "Dalvik/2.1.0 (Linux; U; Android 13; Pixel 7 Build/TQ3A.230901.001)",
+    )
+    @Volatile private var preferredUa: String? = null
+    @Volatile private var lastSnippet: String = ""
 
     /** GET بنص كامل؛ لو السيرفر رفض (403/404) بنعيد بـ User-Agent تاني. */
     private fun httpGet(url: String, sink: (okhttp3.ResponseBody) -> Unit) {
         var last: HttpStatusException? = null
-        for (ua in userAgents) {
+        val order = listOfNotNull(preferredUa) + userAgents.filter { it != preferredUa }
+        for (ua in order) {
             val request = Request.Builder().url(url).header("User-Agent", ua).build()
             var attempt = 0
             while (true) {
@@ -237,6 +243,7 @@ class PlaylistRepository(private val context: Context) {
         AddProgress.text.value = "API: " + (action ?: "login")
         var text = ""
         httpGet(url) { text = it.string() }
+        lastSnippet = text.take(80).replace('\n', ' ')
         return text
     }
 
@@ -269,7 +276,21 @@ class PlaylistRepository(private val context: Context) {
         var firstError: Exception? = null
         for (base in candidateBases(url)) {
             try {
-                checkAuth(apiGet(base, user, pass, null))
+                // بعض السيرفرات بترد بحاجة تانية حسب اسم التطبيق (User-Agent): نجرّب الأسماء لحد ما واحد يرد صح
+                var loggedIn = false
+                for (ua in userAgents) {
+                    preferredUa = ua
+                    try {
+                        checkAuth(apiGet(base, user, pass, null))
+                        loggedIn = true
+                        break
+                    } catch (e: InvalidCredentialsException) {
+                        throw e
+                    } catch (e: HttpStatusException) {
+                    } catch (e: java.io.IOException) {
+                    }
+                }
+                if (!loggedIn) throw HttpStatusException(404)
                 // الستة طلبات بالتوازي بدل واحد ورا التاني (أسرع بكتير)
                 val actions = listOf("get_live_categories", "get_live_streams", "get_vod_categories",
                     "get_vod_streams", "get_series_categories", "get_series")
@@ -294,7 +315,7 @@ class PlaylistRepository(private val context: Context) {
         // مشكلة شبكة حقيقية (DNS/مهلة) نظهرها زي ما هي، وغير كده نقول إن العنوان مش سيرفر Xtream
         val err = firstError
         if (err is java.net.UnknownHostException || err is java.net.SocketTimeoutException) throw err
-        throw NotXtreamPanelException()
+        throw NotXtreamPanelException(lastSnippet)
     }
 
     suspend fun refresh(id: String): Result<Int> = withContext(Dispatchers.IO) {

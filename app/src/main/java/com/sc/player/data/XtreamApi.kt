@@ -4,7 +4,7 @@ import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
 
-class NotXtreamPanelException : Exception("not an Xtream panel")
+class NotXtreamPanelException(val detail: String = "") : Exception("not an Xtream panel")
 
 /** رابط get.php بتاع Xtream (فيه username و password). */
 fun isXtreamUrl(url: String): Boolean =

@@ -651,3 +651,5 @@
 ## 2026-12-03 (2) — mpv: applyAspect now sets only the changed properties (no reset-all each time) to avoid video reconfig stalls. Unverified until build green.
 
 ## 2026-12-03 (3) — Reload overlay shows download progress; API parallelism 6->3 (some IPTV servers limit connections); 300s total call timeout so reload cannot hang forever. Unverified until build green.
+
+## 2026-12-03 (4) — Xtream login tries more User-Agents (IPTVSmartersPro, okhttp, Dalvik) until a valid user_info comes back; "not Xtream" error now shows the first 80 chars of the server reply. Account works in another app but failed here (404). Unverified until build green.

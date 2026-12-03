@@ -148,7 +148,7 @@ class XtreamClient(@Suppress("UNUSED_PARAMETER") context: Context) {
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(45, TimeUnit.SECONDS)
         .build()
-    private val userAgents = listOf("SCPlayer/0.1 (Android)", "VLC/3.0.18 LibVLC/3.0.18")
+    private val userAgents = listOf("SCPlayer/0.1 (Android)", "VLC/3.0.18 LibVLC/3.0.18", "IPTVSmartersPro", "okhttp/4.12.0")
 
     private fun get(url: String): String {
         var last: Exception? = null
