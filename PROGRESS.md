@@ -655,3 +655,5 @@
 ## 2026-12-03 (4) — Xtream login tries more User-Agents (IPTVSmartersPro, okhttp, Dalvik) until a valid user_info comes back; "not Xtream" error now shows the first 80 chars of the server reply. Account works in another app but failed here (404). Unverified until build green.
 
 ## 2026-12-03 (5) — Reload overlay: shows phase (each API call + size in KB, parse, save) with elapsed seconds, to find where the time goes before optimizing (likely org.json parse of huge arrays + M3U roundtrip). Unverified until build green.
+
+## 2026-12-03 (6) — Keep screen on via ref-counted ScreenOn (MiniPlayer preview + both full players) so the phone does not sleep after ~15s. Account add measured ~14s total on smarts-on.to (live 2.3MB 1s, vod 6.4MB 3s, rest series/parse). Unverified until build green.

@@ -44,6 +44,14 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun MiniPlayer(url: String?, modifier: Modifier = Modifier, onTap: () -> Unit) {
     val ctx = LocalContext.current
+    // المعاينة شغّالة: الشاشة متقفلش لوحدها
+    DisposableEffect(Unit) {
+        var c: android.content.Context = ctx
+        while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+        val win = (c as? android.app.Activity)?.window
+        com.sc.player.ui.ScreenOn.acquire(win)
+        onDispose { com.sc.player.ui.ScreenOn.release(win) }
+    }
     var ratio by remember { mutableFloatStateOf(16f / 9f) }
     var buffering by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
