@@ -31,6 +31,7 @@ class PlaylistRepository(private val context: Context) {
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
+        .callTimeout(300, TimeUnit.SECONDS)
         .build()
 
     private val metaFile get() = File(context.filesDir, "playlists.json")
@@ -272,7 +273,7 @@ class PlaylistRepository(private val context: Context) {
                 // الستة طلبات بالتوازي بدل واحد ورا التاني (أسرع بكتير)
                 val actions = listOf("get_live_categories", "get_live_streams", "get_vod_categories",
                     "get_vod_streams", "get_series_categories", "get_series")
-                val pool = java.util.concurrent.Executors.newFixedThreadPool(6)
+                val pool = java.util.concurrent.Executors.newFixedThreadPool(3)
                 val res = try {
                     actions.map { a -> pool.submit<JSONArray?> { optionalArray(base, user, pass, a) } }.map { it.get() }
                 } finally { pool.shutdown() }

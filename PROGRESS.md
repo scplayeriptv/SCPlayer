@@ -649,3 +649,5 @@
 ## 2026-12-03 — Video view fixed at Fit size + graphicsLayer scale for zoom/stretch modes (no layout resize). Unverified until build green; ask user to confirm app version updated.
 
 ## 2026-12-03 (2) — mpv: applyAspect now sets only the changed properties (no reset-all each time) to avoid video reconfig stalls. Unverified until build green.
+
+## 2026-12-03 (3) — Reload overlay shows download progress; API parallelism 6->3 (some IPTV servers limit connections); 300s total call timeout so reload cannot hang forever. Unverified until build green.

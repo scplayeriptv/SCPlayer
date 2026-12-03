@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -74,6 +75,10 @@ internal fun ReloadOverlay() {
                 if (stage == 0) stringResource(R.string.reload_stage_download) else stringResource(R.string.reloading),
                 color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold,
             )
+            if (stage == 0) {
+                val prog by com.sc.player.data.AddProgress.text.collectAsState()
+                if (prog.isNotBlank()) Text(prog, color = TextMuted, fontSize = 13.sp)
+            }
             androidx.compose.runtime.CompositionLocalProvider(
                 androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
             ) {
