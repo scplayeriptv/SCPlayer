@@ -107,6 +107,9 @@ fun MpvPlayerScreen(startIndex: Int, onBack: () -> Unit, onFail: () -> Unit) {
     val engine = remember { MpvEngine(ctx) }
     var index by rememberSaveable { mutableIntStateOf(startIndex.coerceIn(0, queue.lastIndex)) }
     val channel = queue[index.coerceIn(0, queue.lastIndex)]
+    // أي قناة بتتشغّل (حتى لو بالتقليب جوه المشغّل) تتسجّل كآخر قناة، علشان المعاينة ترجع لها
+    val recentCtx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(channel.url) { com.sc.player.data.UserPrefs(recentCtx).addRecent(channel.url) }
 
     var started by remember { mutableStateOf<Boolean?>(null) }
     var surfaceReady by remember { mutableStateOf(false) }

@@ -144,6 +144,9 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
     val view = LocalView.current
     var index by rememberSaveable { mutableIntStateOf(startIndex.coerceIn(0, queue.lastIndex)) }
     val channel = queue[index.coerceIn(0, queue.lastIndex)]
+    // أي قناة بتتشغّل (حتى لو بالتقليب جوه المشغّل) تتسجّل كآخر قناة، علشان المعاينة ترجع لها
+    val recentCtx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(channel.url) { com.sc.player.data.UserPrefs(recentCtx).addRecent(channel.url) }
 
     var buffering by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }

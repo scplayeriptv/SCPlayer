@@ -111,6 +111,7 @@ fun ContentScreen(
     var sortMode by rememberSaveable(kind.name) { mutableStateOf(0) }
     var highlighted by remember { mutableStateOf<Channel?>(null) }
     var previewCh by remember { mutableStateOf<Channel?>(null) }
+    var lastRecentUrl by rememberSaveable(kind.name) { mutableStateOf<String?>(null) }
 
     val baseGroups = remember(items) { items.groupingBy { it.group }.eachCount().entries.toList() }
     val ctx = LocalContext.current
@@ -133,7 +134,14 @@ fun ContentScreen(
     val favCount = remember(items, favs) { items.count { it.url in favs } }
     val vod = kind == Kind.Movies || kind == Kind.Series
     // "أكمل المشاهدة": الأفلام/المسلسلات من مواضع المشاهدة، والقنوات/الراديو من آخر المشاهَد
-    val cont by produceState(emptyList<Channel>(), items, kind) {
+    var resumeTick by remember { mutableIntStateOf(0) }
+    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) resumeTick++ }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
+    val cont by produceState(emptyList<Channel>(), items, kind, resumeTick) {
         value = withContext(Dispatchers.IO) {
             val byUrl = items.associateBy { it.url }
             val urls = if (vod) PositionStore(ctx).inProgress() else UserPrefs(ctx).recents()
@@ -182,6 +190,14 @@ fun ContentScreen(
         }
     }
     val live = kind == Kind.Live
+    // رجعنا من المشغّل: المعاينة تعرض آخر قناة اتشغّلت مش قناة تانية
+    LaunchedEffect(cont.firstOrNull()?.url) {
+        val top = cont.firstOrNull()
+        if (live && top != null && top.url != lastRecentUrl) {
+            lastRecentUrl = top.url
+            previewCh = top
+        }
+    }
     val posters = kind == Kind.Movies || kind == Kind.Series
     val allLabel = if (live) stringResource(R.string.all_channels) else stringResource(R.string.all_items)
     val favLabel = stringResource(R.string.favorites)

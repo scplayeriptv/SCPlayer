@@ -663,3 +663,5 @@
 ## 2026-12-03 (8) — Ordering: SortMenu dropdown got "Arrange categories…" (server / A-Z / my order with up/down/top buttons, per kind) and "Arrange favorites…" (manual order, used when sort = default inside Favorites). Prefs: catmode_/catorder_/favorder in sc_user. Unverified until build green.
 
 ## 2026-12-04 — Xtream API build now orders items by the server category order (get_*_categories array order; LinkedHashMap + orderByCategory) so the category list matches the server (XXADULTXX was first because streams came in stream order). Needs a reload of the playlist to rebuild. Unverified until build green.
+
+## 2026-12-04 (2) — Preview returns to the last played channel: both players record every played/zapped channel as recent (LaunchedEffect(channel.url)); ContentScreen refreshes recents on ON_RESUME and sets previewCh to the most recent live channel. Unverified until build green.
