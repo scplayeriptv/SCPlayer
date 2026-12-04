@@ -661,3 +661,5 @@
 ## 2026-12-03 (7) — Fast add: Xtream playlists enter after login + live only (~1-2s); movies/series download in background from Home (partial flag in prefs "sc_partial"). Unverified until build green.
 
 ## 2026-12-03 (8) — Ordering: SortMenu dropdown got "Arrange categories…" (server / A-Z / my order with up/down/top buttons, per kind) and "Arrange favorites…" (manual order, used when sort = default inside Favorites). Prefs: catmode_/catorder_/favorder in sc_user. Unverified until build green.
+
+## 2026-12-04 — Xtream API build now orders items by the server category order (get_*_categories array order; LinkedHashMap + orderByCategory) so the category list matches the server (XXADULTXX was first because streams came in stream order). Needs a reload of the playlist to rebuild. Unverified until build green.

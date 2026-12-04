@@ -26,7 +26,7 @@ private fun clean(s: String) = s.replace('"', '\'').replace('\n', ' ').replace('
 
 private fun categoryMap(arr: JSONArray?): Map<String, String> {
     if (arr == null) return emptyMap()
-    val m = HashMap<String, String>(arr.length())
+    val m = LinkedHashMap<String, String>(arr.length())
     for (i in 0 until arr.length()) {
         val o = arr.optJSONObject(i) ?: continue
         m[o.optString("category_id")] = o.optString("category_name")
@@ -56,7 +56,7 @@ internal fun xtreamToM3u(
 
     fun write(streams: JSONArray?, cats: Map<String, String>, path: String, defaultExt: String?) {
         if (streams == null) return
-        for (i in 0 until streams.length()) {
+        for (i in orderByCategory(streams, cats)) {
             val o = streams.optJSONObject(i) ?: continue
             val id = o.optString("stream_id")
             val name = clean(o.optString("name"))
@@ -80,6 +80,16 @@ internal fun xtreamToM3u(
     writeSeriesEntries(out, base, user, pass, seriesCategories, series)
 }
 
+/** ترتيب العناصر زي ترتيب التصنيفات عند السيرفر (والترتيب جوه كل تصنيف زي ما هو). */
+internal fun orderByCategory(items: JSONArray, cats: Map<String, String>): List<Int> {
+    val rank = HashMap<String, Int>()
+    var r = 0
+    for (k in cats.keys) rank[k] = r++
+    return (0 until items.length()).sortedBy { i ->
+        rank[items.optJSONObject(i)?.optString("category_id").orEmpty()] ?: Int.MAX_VALUE
+    }
+}
+
 /** عنصر واحد لكل مسلسل برابط .../seriesinfo/user/pass/<id> (الحلقات بتتجاب وقت الفتح). */
 internal fun writeSeriesEntries(
     out: Appendable,
@@ -93,7 +103,7 @@ internal fun writeSeriesEntries(
     val u = Uri.encode(user)
     val p = Uri.encode(pass)
     val cats = categoryMap(seriesCategories)
-    for (i in 0 until series.length()) {
+    for (i in orderByCategory(series, cats)) {
         val o = series.optJSONObject(i) ?: continue
         val id = o.optString("series_id")
         val name = clean(o.optString("name"))
