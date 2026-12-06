@@ -671,3 +671,5 @@
 ## 2026-12-06 (2) — Reload no longer blocks the screen: full-screen ReloadOverlay replaced by a small non-blocking ReloadChip (phase + seconds), app keeps working on old data; removed ~2.2s of artificial stage delays after download. Measured on smarts-on.to: reload 40s+ (get_series is the slow call). Unverified until build green.
 
 ## 2026-12-06 (3) — Fast reload: Home reload fetches live+vod only (old series entries kept via splitM3u), then refreshSeries(id) runs silently in the background (get_series was the 30s+ call). Flag prefs sc_series_pending. Unverified until build green.
+
+## 2026-12-06 (4) — ReloadChip redesigned: clean dark card, red spinner, title + friendly stage (live/movies/series/prepare/save) instead of raw API names/KB/seconds. Unverified until build green.

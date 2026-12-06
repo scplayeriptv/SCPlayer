@@ -62,6 +62,12 @@
     <string name="order_mode_az">أ–ي</string>
     <string name="order_mode_custom">ترتيبي أنا</string>
     <string name="order_save">حفظ</string>
+    <string name="chip_title">جاري تحديث قائمتك</string>
+    <string name="chip_live">القنوات المباشرة</string>
+    <string name="chip_vod">الأفلام</string>
+    <string name="chip_series">المسلسلات</string>
+    <string name="chip_prepare">تجهيز البيانات</string>
+    <string name="chip_save">حفظ</string>
     <string name="cancel">إلغاء</string>
     <string name="update_title">تحديث جديد متاح</string>
     <string name="update_text">يتوفر إصدار أحدث من SC Player (%1$d). هل تريد التحديث الآن؟</string>

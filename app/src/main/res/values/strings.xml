@@ -63,6 +63,12 @@
     <string name="order_mode_az">A–Z</string>
     <string name="order_mode_custom">My order</string>
     <string name="order_save">Save</string>
+    <string name="chip_title">Updating your list</string>
+    <string name="chip_live">Live channels</string>
+    <string name="chip_vod">Movies</string>
+    <string name="chip_series">Series</string>
+    <string name="chip_prepare">Preparing</string>
+    <string name="chip_save">Saving</string>
     <string name="cancel">Cancel</string>
     <string name="update_title">Update available</string>
     <string name="update_text">A newer version of SC Player is available (build %1$d). Update now?</string>

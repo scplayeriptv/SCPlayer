@@ -139,25 +139,32 @@ private fun StageCard(icon: ImageVector, label: String, index: Int, stage: Int, 
 @Composable
 internal fun ReloadChip() {
     val prog by com.sc.player.data.AddProgress.text.collectAsState()
-    val secs by androidx.compose.runtime.produceState(0L) {
-        val t = System.currentTimeMillis()
-        while (true) { value = (System.currentTimeMillis() - t) / 1000; kotlinx.coroutines.delay(500) }
+    val label = when {
+        prog.contains("live") -> R.string.chip_live
+        prog.contains("vod") -> R.string.chip_vod
+        prog.contains("series") -> R.string.chip_series
+        prog.startsWith("parse") -> R.string.chip_prepare
+        prog.startsWith("save") -> R.string.chip_save
+        else -> R.string.chip_live
     }
-    Box(Modifier.fillMaxSize().padding(bottom = 14.dp), contentAlignment = Alignment.BottomCenter) {
+    Box(Modifier.fillMaxSize().padding(bottom = 16.dp), contentAlignment = Alignment.BottomCenter) {
         Row(
             Modifier
-                .clip(RoundedCornerShape(50))
-                .background(Color(0xE61A1A22))
-                .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50))
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color(0xF0141418))
+                .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(18.dp))
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White)
-            Text(
-                stringResource(R.string.reloading) + (if (prog.isNotBlank()) "  " + prog else "") + "  ${secs}s",
-                color = Color.White, fontSize = 13.sp,
+            androidx.compose.material3.CircularProgressIndicator(
+                Modifier.size(22.dp), strokeWidth = 2.5.dp, color = Color(0xFFEF4444),
+                trackColor = Color(0x22FFFFFF),
             )
+            Column {
+                Text(stringResource(R.string.chip_title), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(label), color = Color(0xFFA1A1AA), fontSize = 12.sp)
+            }
         }
     }
 }
