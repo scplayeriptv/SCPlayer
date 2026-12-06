@@ -673,3 +673,5 @@
 ## 2026-12-06 (3) — Fast reload: Home reload fetches live+vod only (old series entries kept via splitM3u), then refreshSeries(id) runs silently in the background (get_series was the 30s+ call). Flag prefs sc_series_pending. Unverified until build green.
 
 ## 2026-12-06 (4) — ReloadChip redesigned: clean dark card, red spinner, title + friendly stage (live/movies/series/prepare/save) instead of raw API names/KB/seconds. Unverified until build green.
+
+## 2026-12-07 — New brand logo (user-supplied PNG): launcher mipmaps (legacy PNG all densities, no adaptive), TV banner.png, drawable-nodpi/sc_logo.png; SCLogo() now draws that image (splash, headers, about). Removed drawable ic_launcher.xml/banner.xml. Unverified until build green.
