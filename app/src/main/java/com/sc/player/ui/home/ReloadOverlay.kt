@@ -134,3 +134,30 @@ private fun StageCard(icon: ImageVector, label: String, index: Int, stage: Int, 
         )
     }
 }
+
+/** مؤشر صغير غير حاجب: التطبيق يفضل شغّال بالبيانات القديمة لحد ما التحديث يخلص. */
+@Composable
+internal fun ReloadChip() {
+    val prog by com.sc.player.data.AddProgress.text.collectAsState()
+    val secs by androidx.compose.runtime.produceState(0L) {
+        val t = System.currentTimeMillis()
+        while (true) { value = (System.currentTimeMillis() - t) / 1000; kotlinx.coroutines.delay(500) }
+    }
+    Box(Modifier.fillMaxSize().padding(bottom = 14.dp), contentAlignment = Alignment.BottomCenter) {
+        Row(
+            Modifier
+                .clip(RoundedCornerShape(50))
+                .background(Color(0xE61A1A22))
+                .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50))
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White)
+            Text(
+                stringResource(R.string.reloading) + (if (prog.isNotBlank()) "  " + prog else "") + "  ${secs}s",
+                color = Color.White, fontSize = 13.sp,
+            )
+        }
+    }
+}

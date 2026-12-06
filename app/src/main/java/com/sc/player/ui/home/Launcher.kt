@@ -218,7 +218,7 @@ internal fun Launcher(
         }
     }
     if (proState.value) com.sc.player.ui.premium.ProSheet { proState.value = false }
-    if (reloading) ReloadOverlay()
+    if (reloading) ReloadChip()
 }
 
 /** ساعة كبيرة وتاريخ اليوم (بتتحدّث كل 10 ثواني). */

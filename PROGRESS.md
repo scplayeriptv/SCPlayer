@@ -667,3 +667,7 @@
 ## 2026-12-04 (2) — Preview returns to the last played channel: both players record every played/zapped channel as recent (LaunchedEffect(channel.url)); ContentScreen refreshes recents on ON_RESUME and sets previewCh to the most recent live channel. Unverified until build green.
 
 ## 2026-12-06 — Live preview no longer auto-plays a channel on app open (was first/last channel). Preview shows only after the user taps a channel; after playing full screen it returns to the last played channel (PreviewSession.played). MiniPlayer holds screen-on only when url != null. Unverified until build green.
+
+## 2026-12-06 (2) — Reload no longer blocks the screen: full-screen ReloadOverlay replaced by a small non-blocking ReloadChip (phase + seconds), app keeps working on old data; removed ~2.2s of artificial stage delays after download. Measured on smarts-on.to: reload 40s+ (get_series is the slow call). Unverified until build green.
+
+## 2026-12-06 (3) — Fast reload: Home reload fetches live+vod only (old series entries kept via splitM3u), then refreshSeries(id) runs silently in the background (get_series was the 30s+ call). Flag prefs sc_series_pending. Unverified until build green.

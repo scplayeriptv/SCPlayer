@@ -123,7 +123,7 @@ class PlaylistRepository(private val context: Context) {
      * ينزّل القائمة مباشرة في ملف (من غير ما تتحمّل كلها في الذاكرة)، ويحلّلها بالسطر،
      * وبعدين يستبدل الملف القديم. يرجّع القنوات.
      */
-    private fun download(url: String, id: String, liveOnly: Boolean = false): List<Channel> {
+    private fun download(url: String, id: String, liveOnly: Boolean = false, fastReload: Boolean = false): List<Channel> {
         val dest = listFile(id)
         val tmp = File(dest.parentFile, dest.name + ".tmp")
         try {
@@ -135,7 +135,14 @@ class PlaylistRepository(private val context: Context) {
             // سيرفرات Xtream الكبيرة بتبطّأ/بتقطع تحميل get.php: نبدأ بـ player_api.php (أخف) وبعدين نرجع للقديم
             if (isXtreamUrl(url)) {
                 try {
-                    buildFromApi(url, tmp, liveOnly)
+                    val keepOld = fastReload && dest.exists()
+                    // إعادة التحميل السريعة: قنوات + أفلام بس دلوقتي، والمسلسلات القديمة تفضل لحد ما تتحدّث في الخلفية
+                    buildFromApi(url, tmp, liveOnly, skipSeries = keepOld)
+                    if (keepOld) {
+                        val old = runCatching { splitM3u(dest).second }.getOrDefault("")
+                        if (old.isNotEmpty()) tmp.appendText(old)
+                        setSeriesPending(id, true)
+                    }
                     AddProgress.phase("parse")
                     channels = parseFile(tmp)
                     partial = liveOnly && channels.isNotEmpty()
@@ -285,7 +292,7 @@ class PlaylistRepository(private val context: Context) {
     }
 
     /** يبني ملف M3U من player_api.php لو get.php مش شغّال. */
-    private fun buildFromApi(url: String, tmp: File, liveOnly: Boolean = false) {
+    private fun buildFromApi(url: String, tmp: File, liveOnly: Boolean = false, skipSeries: Boolean = false, seriesOnly: Boolean = false) {
         val u = Uri.parse(url)
         val user = u.getQueryParameter("username") ?: throw InvalidCredentialsException()
         val pass = u.getQueryParameter("password") ?: throw InvalidCredentialsException()
@@ -309,6 +316,8 @@ class PlaylistRepository(private val context: Context) {
                 if (!loggedIn) throw HttpStatusException(404)
                 // الستة طلبات بالتوازي بدل واحد ورا التاني (أسرع بكتير)
                 val actions = if (liveOnly) listOf("get_live_categories", "get_live_streams", "", "", "", "")
+                else if (skipSeries) listOf("get_live_categories", "get_live_streams", "get_vod_categories", "get_vod_streams", "", "")
+                else if (seriesOnly) listOf("", "", "", "", "get_series_categories", "get_series")
                 else listOf("get_live_categories", "get_live_streams", "get_vod_categories",
                     "get_vod_streams", "get_series_categories", "get_series")
                 val pool = java.util.concurrent.Executors.newFixedThreadPool(3)
@@ -335,10 +344,68 @@ class PlaylistRepository(private val context: Context) {
         throw NotXtreamPanelException(lastSnippet)
     }
 
-    suspend fun refresh(id: String): Result<Int> = withContext(Dispatchers.IO) {
+    suspend fun refresh(id: String, fast: Boolean = false): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
             val p = playlists().firstOrNull { it.id == id } ?: throw IllegalArgumentException("missing")
-            download(p.url, id).size
+            download(p.url, id, fastReload = fast).size
+        }
+    }
+
+    /** يقسم ملف M3U لـ (كل حاجة غير المسلسلات + الهيدر) و(عناصر المسلسلات). */
+    private fun splitM3u(f: File): Pair<String, String> {
+        val rest = StringBuilder()
+        val ser = StringBuilder()
+        f.bufferedReader().useLines { lines ->
+            val block = StringBuilder()
+            var inEntry = false
+            for (line in lines) {
+                if (line.startsWith("#EXTINF")) {
+                    if (inEntry) { rest.append(block); block.setLength(0) }
+                    inEntry = true
+                    block.append(line).append('\n')
+                } else if (inEntry && line.startsWith("#")) {
+                    block.append(line).append('\n')
+                } else if (inEntry) {
+                    block.append(line).append('\n')
+                    (if (line.contains("/seriesinfo/")) ser else rest).append(block)
+                    block.setLength(0)
+                    inEntry = false
+                } else {
+                    rest.append(line).append('\n')
+                }
+            }
+            if (inEntry) rest.append(block)
+        }
+        return rest.toString() to ser.toString()
+    }
+
+    private val seriesPrefs get() = context.getSharedPreferences("sc_series_pending", Context.MODE_PRIVATE)
+    private fun setSeriesPending(id: String, on: Boolean) { seriesPrefs.edit().putBoolean(id, on).apply() }
+    fun isSeriesPending(id: String) = seriesPrefs.getBoolean(id, false)
+
+    /** تحديث المسلسلات لوحدها في الخلفية بعد إعادة التحميل السريعة. */
+    suspend fun refreshSeries(id: String): Result<Int> = withContext(Dispatchers.IO) {
+        runCatching {
+            val p = playlists().firstOrNull { it.id == id } ?: throw IllegalArgumentException("missing")
+            val dest = listFile(id)
+            val tmpS = File(dest.parentFile, dest.name + ".series.tmp")
+            val tmp = File(dest.parentFile, dest.name + ".merge.tmp")
+            try {
+                buildFromApi(p.url, tmpS, seriesOnly = true)
+                val rest = splitM3u(dest).first
+                val newSeries = tmpS.readLines().filter { !it.startsWith("#EXTM3U") }.joinToString("\n")
+                tmp.writeText(rest + newSeries + "\n")
+                val channels = parseFile(tmp)
+                if (channels.isEmpty()) throw EmptyPlaylistException()
+                dest.delete()
+                if (!tmp.renameTo(dest)) throw java.io.IOException("could not store playlist")
+                ChannelCache.put(id, dest.lastModified(), channels)
+                writeBin(binFile(id), dest.lastModified(), channels)
+                setSeriesPending(id, false)
+                channels.size
+            } finally {
+                tmpS.delete(); tmp.delete()
+            }
         }
     }
 

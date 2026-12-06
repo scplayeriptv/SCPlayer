@@ -150,7 +150,7 @@ fun HomeScreen(
                         ReloadProgress.stage = 0
                         ReloadProgress.counts = listOf(0, 0, 0)
                         scope.launch {
-                            val r = repo.refresh(playlistId)
+                            val r = repo.refresh(playlistId, fast = true)
                             if (r.isSuccess) {
                                 val list = repo.channels(playlistId)
                                 val byKind = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
@@ -159,15 +159,10 @@ fun HomeScreen(
                                 ReloadProgress.counts = listOf(
                                     byKind[Kind.Live] ?: 0, byKind[Kind.Movies] ?: 0, byKind[Kind.Series] ?: 0,
                                 )
-                                for (st in 1..3) {
-                                    ReloadProgress.stage = st
-                                    kotlinx.coroutines.delay(550)
-                                }
                                 ReloadProgress.stage = 4
                                 val pl = repo.playlists().firstOrNull { it.id == playlistId }
                                 if (pl != null && runCatching { epg.load(pl, force = true) }.getOrDefault(false)) epgTick++
                                 ReloadProgress.stage = 5
-                                kotlinx.coroutines.delay(600)
                             }
                             reloadKey++
                             reloading = false
@@ -176,6 +171,10 @@ fun HomeScreen(
                                 { ctx.getString(R.string.reload_failed, it.message ?: it.javaClass.simpleName) },
                             )
                             android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_LONG).show()
+                            // المسلسلات بتتحدّث لوحدها في الخلفية من غير ما تعطّل حاجة
+                            if (r.isSuccess && repo.isSeriesPending(playlistId)) {
+                                if (repo.refreshSeries(playlistId).isSuccess) reloadKey++
+                            }
                         }
                     }
                 },
