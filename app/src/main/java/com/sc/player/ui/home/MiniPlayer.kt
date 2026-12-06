@@ -45,7 +45,8 @@ import kotlinx.coroutines.delay
 internal fun MiniPlayer(url: String?, modifier: Modifier = Modifier, onTap: () -> Unit) {
     val ctx = LocalContext.current
     // المعاينة شغّالة: الشاشة متقفلش لوحدها
-    DisposableEffect(Unit) {
+    DisposableEffect(url != null) {
+        if (url == null) return@DisposableEffect onDispose { }
         var c: android.content.Context = ctx
         while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
         val win = (c as? android.app.Activity)?.window

@@ -193,7 +193,7 @@ fun ContentScreen(
     // رجعنا من المشغّل: المعاينة تعرض آخر قناة اتشغّلت مش قناة تانية
     LaunchedEffect(cont.firstOrNull()?.url) {
         val top = cont.firstOrNull()
-        if (live && top != null && top.url != lastRecentUrl) {
+        if (live && top != null && PreviewSession.played && top.url != lastRecentUrl) {
             lastRecentUrl = top.url
             previewCh = top
         }
@@ -362,7 +362,7 @@ fun ContentScreen(
                 )
             }
             if (live) {
-                val shownCh = previewCh?.takeIf { p -> filtered.any { it.url == p.url } } ?: filtered.firstOrNull()
+                val shownCh = previewCh?.takeIf { p -> filtered.any { it.url == p.url } }
                 LiveBrowser(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     groups = shownGroups,
@@ -381,7 +381,7 @@ fun ContentScreen(
                     epgTick = epgTick,
                     preview = shownCh,
                     onPreview = { previewCh = it },
-                    onPlay = { i -> onPlay(filtered, i) },
+                    onPlay = { i -> PreviewSession.played = true; onPlay(filtered, i) },
                     onToggleFav = onToggleFav,
                     onGuide = { onGuide(filtered) },
                     sortMode = sortMode,
@@ -1055,3 +1055,6 @@ private fun FlatCategoryPanel(
 
 /** جسر بسيط بين قائمة الترتيب (SortMenu) ونوافذ الترتيب اللي في ContentScreen. */
 private object OrderBus { var handler: ((Int) -> Unit)? = null }
+
+/** المعاينة متشتغلش من نفسها أول ما التطبيق يفتح؛ بس لو المستخدم شغّل قناة في الجلسة دي، نرجّعها لآخر قناة اتشاهدت. */
+private object PreviewSession { @Volatile var played = false }

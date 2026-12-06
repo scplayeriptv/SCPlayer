@@ -665,3 +665,5 @@
 ## 2026-12-04 — Xtream API build now orders items by the server category order (get_*_categories array order; LinkedHashMap + orderByCategory) so the category list matches the server (XXADULTXX was first because streams came in stream order). Needs a reload of the playlist to rebuild. Unverified until build green.
 
 ## 2026-12-04 (2) — Preview returns to the last played channel: both players record every played/zapped channel as recent (LaunchedEffect(channel.url)); ContentScreen refreshes recents on ON_RESUME and sets previewCh to the most recent live channel. Unverified until build green.
+
+## 2026-12-06 — Live preview no longer auto-plays a channel on app open (was first/last channel). Preview shows only after the user taps a channel; after playing full screen it returns to the last played channel (PreviewSession.played). MiniPlayer holds screen-on only when url != null. Unverified until build green.
