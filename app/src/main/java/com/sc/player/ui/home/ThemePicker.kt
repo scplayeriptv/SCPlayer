@@ -36,6 +36,7 @@ import com.sc.player.ui.theme.TextMuted
 import com.sc.player.ui.theme.ThemeState
 
 private fun AppTheme.nameRes() = when (this) {
+    AppTheme.Premium -> R.string.theme_premium
     AppTheme.Violet -> R.string.theme_violet
     AppTheme.Ocean -> R.string.theme_ocean
     AppTheme.Emerald -> R.string.theme_emerald
