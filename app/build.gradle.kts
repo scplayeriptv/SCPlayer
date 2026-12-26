@@ -81,14 +81,6 @@ android {
             matchingFallbacks += listOf("release")
         }
     }
-    // اللوجو القديم sc_logo.png ونسخة sc_logo.webp اللي اترفعت في build 142 الفاشل
-    // لسه موجودين في الريبو (الـ update.zip ما بيحذفش ملفات) وبيعملوا Duplicate resources
-    // لأنهم نفس الاسم بامتدادين. اللوجو الحالي اسمه sc_logo_seal، والقدام مستبعدين من البناء.
-    sourceSets {
-        getByName("main") {
-            res.exclude("**/sc_logo.png", "**/sc_logo.webp")
-        }
-    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -99,6 +91,22 @@ android {
         buildConfig = true
     }
 }
+
+// اللوجو القديم sc_logo.png ونسخة sc_logo.webp لسه موجودين في الريبو
+// (الـ update.zip ما بيحذفش ملفات) وبيعملوا Duplicate resources لأنهم نفس
+// الاسم بامتدادين. اللوجو الحالي sc_logo_seal. في AGP 8.5.2 الـ
+// AndroidSourceDirectorySet ما عندوش exclude في Kotlin DSL، فالحل المضمون:
+// مهمة حذف تشتغل قبل مهام دمج الموارد (merge*Resources) كاعتماد صريح،
+// فالملفين يتمسحوا من نسخة البناء قبل ما الدمج يقرا مدخلاته أصلًا.
+val deleteLegacyLogos by tasks.registering(Delete::class) {
+    delete(
+        fileTree("src/main/res") {
+            include("**/sc_logo.png", "**/sc_logo.webp")
+        },
+    )
+}
+tasks.matching { it.name.startsWith("merge") && it.name.contains("Resources") }
+    .configureEach { dependsOn(deleteLegacyLogos) }
 
 dependencies {
     implementation("org.apache.commons:commons-compress:1.26.2")
