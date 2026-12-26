@@ -312,10 +312,10 @@ private fun ExpiryPill(playlistId: String, modifier: Modifier = Modifier, compac
     ) {
         Icon(Icons.Filled.CalendarMonth, null, tint = color, modifier = Modifier.size(22.dp))
         Column {
-            Text(stringResource(R.string.acc_expires), color = TextMuted, fontSize = 10.sp)
-            Text(dateTxt, color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.acc_expires), color = TextMuted, fontSize = 10.sp, maxLines = 1, softWrap = false)
+            Text(dateTxt, color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         }
-        if (sub != null) Text(sub, color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        if (sub != null) Text(sub, color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         if (compact) VDivider()
     }
 }
@@ -334,14 +334,14 @@ internal fun TopPill(playlistId: String, status: String, profile: Profile, onPro
             .clip(shape)
             .background(Color.White.copy(alpha = 0.06f))
             .border(1.dp, Color.White.copy(alpha = 0.18f), shape)
-            .padding(horizontal = 18.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         ExpiryPill(playlistId, compact = true)
-        Text(status, color = TextMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp))
+        Text(status, color = TextMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 130.dp))
         VDivider()
-        ProfileChip(profile, onProfile, Modifier.widthIn(max = 170.dp))
+        ProfileChip(profile, onProfile, Modifier.widthIn(max = 140.dp))
     }
 }
 
