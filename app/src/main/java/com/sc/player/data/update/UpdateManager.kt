@@ -37,16 +37,16 @@ object UpdateManager {
     private var job: Job? = null
     private var lastPct = -1
 
-    fun start(ctx: Context, info: UpdateInfo) {
+    fun start(ctx: Context, info: UpdateInfo, mode: UpdateMode) {
         if (job?.isActive == true) return
         val app = ctx.applicationContext
         Notifications.ensureChannels(app)
-        state.value = State.Downloading(0f, 0, info.downloadSize)
+        state.value = State.Downloading(0f, 0, info.downloadSize(mode))
         lastPct = -1
         runCatching { ContextCompat.startForegroundService(app, Intent(app, UpdateService::class.java)) }
         job = scope.launch {
             runCatching {
-                Updater(app).download(info) { p, d, t ->
+                Updater(app).download(info, mode) { p, d, t ->
                     state.value = State.Downloading(p, d, t)
                     val pct = (p * 100).toInt()
                     if (pct != lastPct) {

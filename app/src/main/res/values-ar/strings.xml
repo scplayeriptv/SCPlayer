@@ -167,7 +167,12 @@
     <string name="set_restore">استعادة الإعدادات</string>
     <string name="update_size">حجم التحديث: %1$s</string>
     <string name="downloading_size">جاري التحميل %1$d%% — %2$s / %3$s</string>
-    <string name="update_size_delta">حجم التحديث: %1$s (التغييرات فقط)</string>
+    <string name="update_size_delta">باتش صغير بس: %1$s</string>
+    <string name="update_patch_failed">الباتش الصغير فشل، ومفيش حاجة اتنزّلت كاملة. أعد محاولة الباتش، أو اختر التنزيل الكامل بنفسك.</string>
+    <string name="update_retry_patch">إعادة الباتش (%1$s)</string>
+    <string name="update_full_explicit">تنزيل التطبيق كامل (%1$s)</string>
+    <string name="update_no_patch">مفيش باتش صغير متاح لنسختك، فالتحديث ده تنزيل كامل، ومش هيبدأ إلا لو دوست الزرار بنفسك.</string>
+    <string name="update_transition_note">إنت على النسخة العامة، والباتش الصغير هيحدّثك عادي. واختياريًا تقدر تنزّل نسخة جهازك كاملة مرة واحدة (%1$s).</string>
     <string name="notif_playing">التشغيل مستمر في الخلفية</string>
     <string name="notif_stop">إيقاف</string>
     <string name="notif_update_downloading">جاري تحميل التحديث</string>

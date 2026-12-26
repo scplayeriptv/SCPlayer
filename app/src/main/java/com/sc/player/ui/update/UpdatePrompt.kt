@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sc.player.data.update.UpdateInfo
+import com.sc.player.data.update.UpdateMode
 import com.sc.player.data.update.UpdateManager
 import com.sc.player.data.update.UpdateState
 import com.sc.player.data.update.Updater
@@ -47,13 +48,15 @@ fun UpdatePrompt() {
     UpdateDialog(update, onDismiss = { info = null })
 }
 
-/** نافذة التحديث: التحميل بيكمّل في الخلفية (خدمة + إشعار) حتى لو قفلت النافذة. */
+/** نافذة التحديث: باتش صغير افتراضيًا، والكامل بزر صريح بس — مفيش fallback صامت. */
 @Composable
 fun UpdateDialog(update: UpdateInfo, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val updater = remember { Updater(ctx) }
     val state by UpdateManager.state.collectAsState()
     var message by remember { mutableStateOf<String?>(null) }
+    var patchFailed by remember { mutableStateOf(false) }
+    var lastMode by remember { mutableStateOf<UpdateMode?>(null) }
     fun mb(b: Long) = "%.1f MB".format(b / 1048576.0)
     val downloading = state as? UpdateManager.State.Downloading
 
@@ -65,8 +68,21 @@ fun UpdateDialog(update: UpdateInfo, onDismiss: () -> Unit) {
             onDismiss()
             updater.install(s.file)
         } else if (s is UpdateManager.State.Failed) {
-            message = ctx.getString(R.string.download_failed)
+            // فشل الباتش لا ينزّل الكامل من نفسه: خطأ واضح + إعادة محاولة + زر كامل صريح.
+            patchFailed = lastMode == UpdateMode.PATCH
+            message = ctx.getString(if (patchFailed) R.string.update_patch_failed else R.string.download_failed)
             UpdateManager.reset()
+        }
+    }
+
+    fun start(mode: UpdateMode) {
+        message = null
+        if (!updater.canInstall()) {
+            updater.openInstallPermissionSettings()
+            message = ctx.getString(R.string.allow_install)
+        } else {
+            lastMode = mode
+            UpdateManager.start(ctx, update, mode)
         }
     }
 
@@ -76,16 +92,28 @@ fun UpdateDialog(update: UpdateInfo, onDismiss: () -> Unit) {
         text = {
             Column {
                 Text(stringResource(R.string.update_text, update.versionCode.toInt()))
-                if (update.downloadSize > 0 && downloading == null) {
-                    Text(
-                        stringResource(
-                            if (update.isDelta) R.string.update_size_delta else R.string.update_size,
-                            mb(update.downloadSize),
-                        ),
-                        color = TextMuted,
-                        fontSize = 13.sp,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
+                if (downloading == null) {
+                    if (update.isDelta) {
+                        Text(
+                            stringResource(R.string.update_size_delta, mb(update.patchSize)),
+                            color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp),
+                        )
+                        if (update.transitionUrl != null) {
+                            Text(
+                                stringResource(R.string.update_transition_note, mb(update.transitionSize)),
+                                color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp),
+                            )
+                        }
+                    } else {
+                        Text(
+                            stringResource(R.string.update_no_patch),
+                            color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp),
+                        )
+                        Text(
+                            stringResource(R.string.update_size, mb(update.size)),
+                            color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
                 }
                 downloading?.let { d ->
                     LinearProgressIndicator(
@@ -103,21 +131,33 @@ fun UpdateDialog(update: UpdateInfo, onDismiss: () -> Unit) {
                     )
                 }
                 message?.let { Text(it, color = Color(0xFFFCA5A5), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)) }
+                // أزرار صريحة إضافية: الكامل/الانتقالة لا يبدأان إلا بدوسة واضحة هنا.
+                if (downloading == null && update.isDelta && (patchFailed || update.transitionUrl != null)) {
+                    if (patchFailed) {
+                        TextButton(onClick = { start(UpdateMode.FULL) }) {
+                            Text(stringResource(R.string.update_full_explicit, mb(update.size)))
+                        }
+                    } else if (update.transitionUrl != null) {
+                        TextButton(onClick = { start(UpdateMode.TRANSITION) }) {
+                            Text(stringResource(R.string.update_full_explicit, mb(update.transitionSize)))
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
             TextButton(
                 enabled = downloading == null,
-                onClick = {
-                    message = null
-                    if (!updater.canInstall()) {
-                        updater.openInstallPermissionSettings()
-                        message = ctx.getString(R.string.allow_install)
-                    } else {
-                        UpdateManager.start(ctx, update)
-                    }
-                },
-            ) { Text(stringResource(R.string.update_now)) }
+                onClick = { start(if (update.isDelta) UpdateMode.PATCH else UpdateMode.FULL) },
+            ) {
+                Text(
+                    when {
+                        update.isDelta && patchFailed -> stringResource(R.string.update_retry_patch, mb(update.patchSize))
+                        update.isDelta -> stringResource(R.string.update_now)
+                        else -> stringResource(R.string.update_full_explicit, mb(update.size))
+                    },
+                )
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {

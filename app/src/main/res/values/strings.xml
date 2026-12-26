@@ -169,7 +169,12 @@
     <string name="set_restore">Restore Defaults</string>
     <string name="update_size">Download size: %1$s</string>
     <string name="downloading_size">Downloading %1$d%% — %2$s / %3$s</string>
-    <string name="update_size_delta">Download size: %1$s (changes only)</string>
+    <string name="update_size_delta">Small patch only: %1$s</string>
+    <string name="update_patch_failed">The small patch failed. Nothing was downloaded in full. Retry the patch, or choose the full download yourself.</string>
+    <string name="update_retry_patch">Retry patch (%1$s)</string>
+    <string name="update_full_explicit">Download full app (%1$s)</string>
+    <string name="update_no_patch">No small patch is available for your version, so this update is a full download. It will only start if you tap the button.</string>
+    <string name="update_transition_note">You are on the universal version. The small patch keeps you updated; optionally, download your device version in full once (%1$s).</string>
     <string name="notif_playing">Playing in the background</string>
     <string name="notif_stop">Stop</string>
     <string name="notif_update_downloading">Downloading update</string>

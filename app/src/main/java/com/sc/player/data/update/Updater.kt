@@ -22,19 +22,38 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
+/** خطوة باتش واحدة: من إصدار لإصدار، لنفس نسخة المعمارية. */
+class PatchStep(val from: Long, val to: Long, val url: String, val size: Long)
+
+/** طريقة التنزيل — الكامل لا يحدث إلا باختيار صريح من المستخدم. */
+enum class UpdateMode { PATCH, FULL, TRANSITION }
+
 class UpdateInfo(
     val versionCode: Long,
+    /** رابط الـ APK الكامل لنسخة الهدف (لزر التنزيل الكامل الصريح فقط). */
     val url: String,
     val size: Long = 0L,
-    val patchUrl: String? = null,
-    val patchSize: Long = 0L,
+    /** سلسلة باتشات صغيرة من الإصدار المثبّت لحد الإصدار الجديد (ممكن خطوة أو أكتر لو فاتته نسخ). */
+    val patchChain: List<PatchStep> = emptyList(),
     val sha256: String? = null,
-    /** نسخة المعمارية المختارة للجهاز ده: arm64-v8a / armeabi-v7a / universal. */
+    /** نسخة الهدف: نفس النسخة المثبّتة لو فيه باتش، وإلا نسخة معمارية الجهاز. */
     val variant: String = "universal",
+    val installedVariant: String = "universal",
+    /** انتقالة اختيارية صريحة من universal لنسخة معمارية الجهاز (تنزيل كامل مرة واحدة). */
+    val transitionUrl: String? = null,
+    val transitionSize: Long = 0L,
+    val transitionSha256: String? = null,
+    val transitionVariant: String? = null,
 ) {
-    /** الحجم اللي هيتحمّل فعليًا. */
-    val downloadSize: Long get() = if (patchUrl != null) patchSize else size
-    val isDelta: Boolean get() = patchUrl != null
+    val isDelta: Boolean get() = patchChain.isNotEmpty()
+    val patchSize: Long get() = patchChain.sumOf { it.size }
+    /** الحجم الصادق اللي هيتحمّل فعليًا حسب الطريقة المختارة. */
+    fun downloadSize(mode: UpdateMode): Long = when (mode) {
+        UpdateMode.PATCH -> patchSize
+        UpdateMode.FULL -> size
+        UpdateMode.TRANSITION -> transitionSize
+    }
+    val downloadSize: Long get() = if (isDelta) patchSize else size
 }
 
 /** مرة واحدة في كل تشغيل بنفحص التحديث. */
@@ -82,40 +101,65 @@ class Updater(private val context: Context) {
                     byName[a.optString("name")] =
                         a.getString("browser_download_url") to a.optLong("size", 0L)
                 }
-                // اختيار نسخة المعمارية: أول معمارية مدعومة عند الجهاز ليها APK منشور،
-                // وإلا الـ universal (SCPlayer.apk) — وهو كمان اسم التوافق مع الإصدارات القديمة.
-                val variant = Build.SUPPORTED_ABIS.firstOrNull { abi ->
-                    abi in KNOWN_ABIS && byName.containsKey("SCPlayer-$abi.apk")
-                } ?: "universal"
-                val apk = byName[if (variant == "universal") "SCPlayer.apk" else "SCPlayer-$variant.apk"]
-                    ?: byName["SCPlayer.apk"]
-                    ?: return@withContext null
-                val effectiveVariant = if (apk === byName["SCPlayer.apk"] && variant != "universal") "universal" else variant
-                // بصمة النسخة المختارة من ملاحظات الإصدار:
-                // sha256-<variant> <hash>، والقديمة sha256 <hash> هي بصمة الـ universal.
-                val sha = Regex("""sha256-${Regex.escape(effectiveVariant)}\s+([0-9a-fA-F]{64})""")
-                    .find(label)?.groupValues?.get(1)?.lowercase()
-                    ?: if (effectiveVariant == "universal") {
-                        Regex("""sha256\s+([0-9a-fA-F]{64})""").find(label)?.groupValues?.get(1)?.lowercase()
-                    } else {
-                        null
-                    }
-                // الباتش لازم يكون لنفس النسخة: patch-<variant>-OLD-to-NEW.bsdiff
-                // والاسم القديم patch-OLD-to-NEW.bsdiff هو باتش الـ universal.
                 val old = currentVersionCode()
-                val patch = byName["patch-$effectiveVariant-$old-to-$code.bsdiff"]
-                    ?: if (effectiveVariant == "universal") byName["patch-$old-to-$code.bsdiff"] else null
-                // الباتش بيشتغل بس لو النسخة المثبّتة حاليًا هي نفس نسخة الباتش:
-                // اللي على universal وبيتنقل لنسخة معمارية بينزّلها كاملة مرة واحدة،
-                // وبعدها باتشات المعمارية بتشتغل عادي.
-                val canPatch = patch != null && sha != null && baseApk() != null &&
-                    installedVariant() == effectiveVariant
+                val installed = installedVariant()
+                fun shaFor(v: String): String? =
+                    Regex("""sha256-${Regex.escape(v)}\s+([0-9a-fA-F]{64})""")
+                        .find(label)?.groupValues?.get(1)?.lowercase()
+                        ?: if (v == "universal") {
+                            Regex("""sha256\s+([0-9a-fA-F]{64})""").find(label)?.groupValues?.get(1)?.lowercase()
+                        } else null
+                fun apkFor(v: String) = byName[if (v == "universal") "SCPlayer.apk" else "SCPlayer-$v.apk"]
+                // سلسلة باتشات لنفس النسخة المثبّتة: patch-<variant>-FROM-to-TO.bsdiff
+                // (والاسم القديم patch-FROM-to-TO.bsdiff هو باتش الـ universal).
+                // الـ workflow بيحتفظ بباتشات آخر 5 انتقالات، فلو فاتت نسخة أو أكتر
+                // الباتشات بتتطبق ورا بعض وكلها صغيرة.
+                fun patchChainFor(v: String): List<PatchStep> {
+                    val steps = ArrayList<PatchStep>()
+                    val re = Regex("""patch-${Regex.escape(v)}-(\d+)-to-(\d+)\.bsdiff""")
+                    val legacy = Regex("""patch-(\d+)-to-(\d+)\.bsdiff""")
+                    for ((name, asset) in byName) {
+                        val m = re.matchEntire(name) ?: if (v == "universal") legacy.matchEntire(name) else null
+                        if (m != null) steps.add(PatchStep(m.groupValues[1].toLong(), m.groupValues[2].toLong(), asset.first, asset.second))
+                    }
+                    // أقصر سلسلة متصلة من old لحد code (بحث بالعرض)
+                    val prev = HashMap<Long, PatchStep>()
+                    val seen = HashSet<Long>().apply { add(old) }
+                    var frontier = listOf(old)
+                    while (frontier.isNotEmpty() && code !in seen) {
+                        val next = ArrayList<Long>()
+                        for (cur in frontier) for (st in steps) {
+                            if (st.from == cur && st.to !in seen) { seen.add(st.to); prev[st.to] = st; next.add(st.to) }
+                        }
+                        frontier = next
+                    }
+                    if (code !in prev) return emptyList()
+                    val chain = ArrayList<PatchStep>()
+                    var cur = code
+                    while (cur != old) { val st = prev[cur] ?: return emptyList(); chain.add(st); cur = st.from }
+                    return chain.reversed()
+                }
+                val chain = if (baseApk() != null && shaFor(installed) != null) patchChainFor(installed) else emptyList()
+                // الهدف: نفس النسخة المثبّتة لو فيه باتش (مفيش تنزيل كامل)،
+                // وإلا نسخة معمارية الجهاز — وساعتها الكامل اختيار صريح بس.
+                val deviceVariant = Build.SUPPORTED_ABIS.firstOrNull { it in KNOWN_ABIS && apkFor(it) != null } ?: "universal"
+                val target = if (chain.isNotEmpty()) installed else deviceVariant
+                val apk = apkFor(target) ?: apkFor("universal") ?: return@withContext null
+                val effectiveTarget = if (apk === apkFor("universal") && target != "universal") "universal" else target
+                // انتقالة universal → معمارية الجهاز: اختيارية وصريحة فقط، مش إجبارية.
+                val transition = if (installed == "universal" && deviceVariant != "universal") apkFor(deviceVariant) else null
                 UpdateInfo(
-                    code, apk.first, apk.second,
-                    if (canPatch) patch?.first else null,
-                    if (canPatch) (patch?.second ?: 0L) else 0L,
-                    sha,
-                    effectiveVariant,
+                    versionCode = code,
+                    url = apk.first,
+                    size = apk.second,
+                    patchChain = if (effectiveTarget == installed) chain else emptyList(),
+                    sha256 = shaFor(effectiveTarget),
+                    variant = effectiveTarget,
+                    installedVariant = installed,
+                    transitionUrl = transition?.first,
+                    transitionSize = transition?.second ?: 0L,
+                    transitionSha256 = if (transition != null) shaFor(deviceVariant) else null,
+                    transitionVariant = if (transition != null) deviceVariant else null,
                 )
             }
         } catch (e: Exception) {
@@ -151,34 +195,51 @@ class Updater(private val context: Context) {
         return File(ai.sourceDir).takeIf { it.isFile }
     }
 
-    /** ينزّل التحديث (فروقات فقط لو متاحة وإلا الـ APK كامل) ويبلّغ بالتقدّم: النسبة والمحمّل والإجمالي. */
-    suspend fun download(info: UpdateInfo, onProgress: (Float, Long, Long) -> Unit): File = withContext(Dispatchers.IO) {
+    /**
+     * ينزّل التحديث بالطريقة المختارة صراحةً:
+     * - PATCH: سلسلة الباتشات الصغيرة بس. أي فشل = استثناء، ومفيش رجوع صامت للكامل أبدًا.
+     * - FULL / TRANSITION: تنزيل كامل، وده بيحصل بس لو المستخدم داس زره الواضح.
+     */
+    suspend fun download(info: UpdateInfo, mode: UpdateMode, onProgress: (Float, Long, Long) -> Unit): File = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         val out = File(dir, "SCPlayer-${info.versionCode}.apk")
-        if (info.patchUrl != null && info.sha256 != null) {
-            val patch = File(dir, "update.patch")
-            try {
-                fetchFast(info.patchUrl, patch, info.patchSize, onProgress)
-                val base = baseApk() ?: throw IOException("no base apk")
-                val built = BsPatch.apply(base.readBytes(), patch.readBytes())
-                if (sha256(built) != info.sha256) throw IOException("hash mismatch")
-                out.writeBytes(built)
-                patch.delete()
-                return@withContext out
-            } catch (e: Throwable) {
-                // أي فشل (ذاكرة/تحقق/شبكة) → نرجع للتحميل الكامل
-                patch.delete()
-                out.delete()
+        when (mode) {
+            UpdateMode.PATCH -> {
+                if (info.patchChain.isEmpty() || info.sha256 == null) throw IOException("no patch available")
+                var current = (baseApk() ?: throw IOException("no base apk")).readBytes()
+                val total = info.patchSize.coerceAtLeast(1L)
+                var doneBefore = 0L
+                for ((i, step) in info.patchChain.withIndex()) {
+                    val patch = File(dir, "update-$i.patch")
+                    try {
+                        fetchFast(step.url, patch, step.size) { _, d, _ ->
+                            val done = doneBefore + d
+                            onProgress((done.toFloat() / total).coerceIn(0f, 1f), done, total)
+                        }
+                        current = BsPatch.apply(current, patch.readBytes())
+                    } finally {
+                        patch.delete()
+                    }
+                    doneBefore += step.size
+                }
+                if (sha256(current) != info.sha256) throw IOException("hash mismatch")
+                out.writeBytes(current)
+                onProgress(1f, total, total)
+                out
+            }
+            UpdateMode.FULL, UpdateMode.TRANSITION -> {
+                val url = if (mode == UpdateMode.TRANSITION) info.transitionUrl ?: throw IOException("no transition") else info.url
+                val size = info.downloadSize(mode)
+                val sha = if (mode == UpdateMode.TRANSITION) info.transitionSha256 else info.sha256
+                fetchFast(url, out, size, onProgress)
+                if (sha != null && sha256(out.readBytes()) != sha) {
+                    out.delete()
+                    throw IOException("hash mismatch")
+                }
+                out
             }
         }
-        fetchFast(info.url, out, info.size, onProgress)
-        // تحقق من بصمة النسخة المختارة قبل فتح التثبيت (لو منشورة في ملاحظات الإصدار)
-        if (info.sha256 != null && sha256(out.readBytes()) != info.sha256) {
-            out.delete()
-            throw IOException("hash mismatch")
-        }
-        out
     }
 
     /** تنزيل بـ 4 اتصالات متوازية (Range) — أسرع بكتير من اتصال واحد على GitHub؛ ولو مش مدعوم يرجع للتنزيل العادي. */
