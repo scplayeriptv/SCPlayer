@@ -130,6 +130,28 @@ fun HomeScreen(
         }
     }
 
+    // القائمة المحفوظة من قبل إصلاح البوسترات ممكن تكون بحقول صورة فاضية،
+    // والتحديث لوحده مش بيغيّر البيانات المعروضة. لو أغلب الأفلام/المسلسلات
+    // من غير صورة، نعيد تحميل القائمة تلقائيًا مرة واحدة في الخلفية.
+    LaunchedEffect(playlistId, loaded) {
+        val list = loaded ?: return@LaunchedEffect
+        if (prefs.posterRefreshDone(playlistId)) return@LaunchedEffect
+        val vod = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            list.filter { it.kind() == Kind.Movies || it.kind() == Kind.Series }
+        }
+        if (vod.size < 20) return@LaunchedEffect
+        val withLogo = vod.count { !it.logo.isNullOrBlank() }
+        if (withLogo * 2 >= vod.size) {
+            prefs.markPosterRefreshDone(playlistId)
+            return@LaunchedEffect
+        }
+        prefs.markPosterRefreshDone(playlistId)
+        if (repo.refresh(playlistId, fast = true).isSuccess) {
+            reloadKey++
+            if (repo.isSeriesPending(playlistId) && repo.refreshSeries(playlistId).isSuccess) reloadKey++
+        }
+    }
+
     ScreenBackground {
         UpdatePrompt()
         val channels = loaded

@@ -51,12 +51,20 @@ import com.sc.player.ui.theme.Ink
 import com.sc.player.ui.theme.TextMain
 import com.sc.player.ui.theme.TextMuted
 
-/** صورة بوستر بنسبة 2:3؛ لو مفيش صورة بنعرض أول حرف على خلفية متدرّجة. */
+/** صورة بوستر بنسبة 2:3؛ لو مفيش صورة بنعرض لوجو SC على خلفية متدرّجة. */
 @Composable
-internal fun PosterImage(url: String?, title: String, modifier: Modifier = Modifier) {
+internal fun PosterImage(
+    url: String?,
+    title: String,
+    modifier: Modifier = Modifier,
+    onAllFailed: () -> Unit = {},
+) {
     // مرشحين: الرابط المطبّع، ولو فشل نفس الرابط بالبروتوكول التاني (https ⇄ http).
     val candidates = remember(url) { imageUrlCandidates(url) }
     var attempt by remember(url) { mutableStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(url, candidates.isEmpty()) {
+        if (candidates.isEmpty()) onAllFailed()
+    }
     Box(
         modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF1E1E26), Color(0xFF0A0A0E)))),
         contentAlignment = Alignment.Center,
@@ -68,7 +76,11 @@ internal fun PosterImage(url: String?, title: String, modifier: Modifier = Modif
                 model = model,
                 contentDescription = title,
                 contentScale = ContentScale.Crop,
-                onError = { attempt++ },
+                onError = { state ->
+                    com.sc.player.data.PosterDiag.record(model, state.result.throwable)
+                    attempt++
+                    if (attempt >= candidates.size) onAllFailed()
+                },
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -110,7 +122,23 @@ internal fun PosterCard(
             )
             .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onToggleFav),
     ) {
-        PosterImage(ch.logo, ch.name, Modifier.fillMaxSize())
+        // لو حقل الصورة فاضي في القائمة أو تحميله فشل، نجيب البوستر من
+        // get_vod_info/get_series_info للكارت الظاهر بس (كاش + حد تزامن).
+        var fetchedPoster by remember(ch.url) {
+            mutableStateOf(com.sc.player.data.PosterFetcher.cached(ch.url))
+        }
+        var needFetch by remember(ch.url) { mutableStateOf(ch.logo.isNullOrBlank()) }
+        androidx.compose.runtime.LaunchedEffect(ch.url, needFetch) {
+            if (needFetch && fetchedPoster == null && !com.sc.player.data.PosterFetcher.tried(ch.url)) {
+                fetchedPoster = com.sc.player.data.PosterFetcher.fetch(ctx, ch)
+            }
+        }
+        PosterImage(
+            fetchedPoster ?: ch.logo,
+            ch.name,
+            Modifier.fillMaxSize(),
+            onAllFailed = { if (fetchedPoster == null) needFetch = true },
+        )
         // تدرّج داكن تحت + العنوان فوق البوستر
         Box(
             Modifier

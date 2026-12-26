@@ -186,6 +186,17 @@ class XtreamClient(@Suppress("UNUSED_PARAMETER") context: Context) {
         }
     }
 
+    /** بوستر مسلسل بس من get_series_info (من غير تحليل الحلقات) — لجلب البوسترات الكسول. */
+    suspend fun seriesCover(entry: Channel): Result<String?> = withContext(Dispatchers.IO) {
+        runCatching {
+            val ref = parseSeriesRef(entry.url) ?: throw IllegalArgumentException("not a series entry")
+            val json = api(ref.base, ref.user, ref.pass, "&action=get_series_info&series_id=${ref.id}")
+            val info = JSONObject(json).optJSONObject("info") ?: return@runCatching null
+            val meta = parseMediaInfo(info)
+            meta.poster ?: meta.backdrop ?: info.str("cover").ifBlank { null }
+        }
+    }
+
     /** برامج القناة اللي فاتت (آخر 7 أيام) مع رابط الإعادة (timeshift) لو السيرفر بيدعمه. */
     suspend fun catchUp(ch: Channel): Result<List<CatchUpItem>> = withContext(Dispatchers.IO) {
         runCatching {

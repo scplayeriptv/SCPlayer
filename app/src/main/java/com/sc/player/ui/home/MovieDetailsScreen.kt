@@ -107,6 +107,22 @@ fun MovieDetailsScreen(
                     )
                 }
             }
+            // سطر تشخيص صغير: هوست صورة البوستر + آخر خطأ تحميل صورة (من غير روابط كاملة)
+            run {
+                val host = (meta.poster ?: ch.logo)?.let {
+                    runCatching { android.net.Uri.parse(it).host }.getOrNull()
+                }
+                val diag = listOfNotNull(
+                    host ?: stringResource(R.string.det_poster_none),
+                    com.sc.player.data.PosterDiag.lastError.takeIf { it.isNotBlank() },
+                ).joinToString(" · ")
+                androidx.compose.material3.Text(
+                    stringResource(R.string.det_poster_diag, diag),
+                    color = com.sc.player.ui.theme.TextMuted,
+                    fontSize = 10.sp,
+                    maxLines = 2,
+                )
+            }
             if (!wide) {
                 // على الموبايل الأزرار تحت العنوان وتاخد العرض كله
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {

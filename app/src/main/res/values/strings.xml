@@ -315,6 +315,8 @@
     <string name="set_hidden_count">%1$d hidden</string>
     <string name="hide_show_all">Show all</string>
     <string name="det_more_like">More like this</string>
+    <string name="det_poster_diag">Poster: %1$s</string>
+    <string name="det_poster_none">no image in playlist</string>
     <string name="player_skip_intro">Skip intro (+%1$ds)</string>
     <string name="set_intro">Skip intro</string>
     <string name="set_intro_sub">Skips the series intro by a fixed time. The button appears in the first 5 minutes of an episode. Tap to change.</string>

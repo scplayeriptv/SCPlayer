@@ -313,6 +313,8 @@
     <string name="set_hidden_count">%1$d مخفية</string>
     <string name="hide_show_all">إظهار الكل</string>
     <string name="det_more_like">أعمال مشابهة</string>
+    <string name="det_poster_diag">البوستر: %1$s</string>
+    <string name="det_poster_none">مفيش صورة في القائمة</string>
     <string name="player_skip_intro">تخطي المقدمة (+%1$dث)</string>
     <string name="set_intro">تخطي المقدمة</string>
     <string name="set_intro_sub">بيقفز على مقدمة المسلسل بمدة ثابتة. الزر بيظهر في أول 5 دقايق من الحلقة. دوس عشان تغيّر المدة.</string>

@@ -47,20 +47,27 @@ class MainActivity : ComponentActivity() {
             // سيرفرات صور كتير (بوسترات Xtream/TMDB) بترفض UA الافتراضي بتاع okhttp بـ 403،
             // فبنبعت UA مشغّل معروف، ولو اترفض نعيد مرة بـ UA تاني قبل ما نستسلم للـ placeholder.
             .addInterceptor { chain ->
-                val req = chain.request().newBuilder()
-                    .header("User-Agent", "VLC/3.0.18 LibVLC/3.0.18")
-                    .header("Accept", "image/avif,image/webp,image/png,image/jpeg,*/*")
-                    .build()
-                val resp = chain.proceed(req)
-                if (resp.code == 403 || resp.code == 404) {
-                    resp.close()
-                    chain.proceed(
+                // بعض سيرفرات الصور عندها حماية hotlink وبتطلب Referer من نفس الهوست.
+                val origin = chain.request().url.let { "${it.scheme}://${it.host}/" }
+                val uas = listOf(
+                    "VLC/3.0.18 LibVLC/3.0.18",
+                    "IPTVSmartersPro",
+                    "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+                )
+                var resp: okhttp3.Response? = null
+                for ((i, ua) in uas.withIndex()) {
+                    resp?.close()
+                    resp = chain.proceed(
                         chain.request().newBuilder()
-                            .header("User-Agent", "IPTVSmartersPro")
-                            .header("Accept", "image/*,*/*")
+                            .header("User-Agent", ua)
+                            .header("Accept", "image/avif,image/webp,image/png,image/jpeg,*/*")
+                            .header("Referer", origin)
                             .build(),
                     )
-                } else resp
+                    if (resp.code != 403 && resp.code != 404) break
+                    if (i == uas.lastIndex) break
+                }
+                resp!!
             }
             .dispatcher(okhttp3.Dispatcher().apply { maxRequests = 48; maxRequestsPerHost = 16 })
             .connectTimeout(8, java.util.concurrent.TimeUnit.SECONDS)
