@@ -44,6 +44,24 @@ class MainActivity : ComponentActivity() {
     /** تحميل صور أسرع: كاش ذاكرة + قرص كبير، تجاهل no-cache بتاع سيرفرات الصور، اتصالات متوازية، وظهور بنعومة. */
     private fun installImageLoader() {
         val client = okhttp3.OkHttpClient.Builder()
+            // سيرفرات صور كتير (بوسترات Xtream/TMDB) بترفض UA الافتراضي بتاع okhttp بـ 403،
+            // فبنبعت UA مشغّل معروف، ولو اترفض نعيد مرة بـ UA تاني قبل ما نستسلم للـ placeholder.
+            .addInterceptor { chain ->
+                val req = chain.request().newBuilder()
+                    .header("User-Agent", "VLC/3.0.18 LibVLC/3.0.18")
+                    .header("Accept", "image/avif,image/webp,image/png,image/jpeg,*/*")
+                    .build()
+                val resp = chain.proceed(req)
+                if (resp.code == 403 || resp.code == 404) {
+                    resp.close()
+                    chain.proceed(
+                        chain.request().newBuilder()
+                            .header("User-Agent", "IPTVSmartersPro")
+                            .header("Accept", "image/*,*/*")
+                            .build(),
+                    )
+                } else resp
+            }
             .dispatcher(okhttp3.Dispatcher().apply { maxRequests = 48; maxRequestsPerHost = 16 })
             .connectTimeout(8, java.util.concurrent.TimeUnit.SECONDS)
             .readTimeout(15, java.util.concurrent.TimeUnit.SECONDS)

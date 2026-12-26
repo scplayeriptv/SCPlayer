@@ -22,7 +22,8 @@ internal fun candidateBases(url: String): List<String> {
     return listOf(first, alt)
 }
 
-private fun clean(s: String) = s.replace('"', '\'').replace('\n', ' ').replace('\r', ' ').trim()
+private fun clean(s: String) =
+    s.replace("\\/", "/").replace('"', '\'').replace('\n', ' ').replace('\r', ' ').trim()
 
 private fun categoryMap(arr: JSONArray?): Map<String, String> {
     if (arr == null) return emptyMap()
@@ -62,7 +63,15 @@ internal fun xtreamToM3u(
             val name = clean(o.optString("name"))
             if (id.isEmpty() || name.isEmpty()) continue
             val group = clean(cats[o.optString("category_id")] ?: "")
-            val logo = clean(o.optString("stream_icon").takeIf { it != "null" } ?: "")
+            // بعض البانلات بتحط بوستر الفيلم في cover/movie_image وstream_icon فاضي أو العكس.
+            val logo = clean(
+                listOf("stream_icon", "cover", "movie_image", "backdrop_path")
+                    .firstNotNullOfOrNull { k ->
+                        val a = o.optJSONArray(k)
+                        val v = if (a != null && a.length() > 0) a.optString(0) else o.optString(k)
+                        v.takeIf { it.isNotBlank() && it != "null" }
+                    } ?: "",
+            )
             val epgId = clean(o.optString("epg_channel_id").takeIf { it != "null" } ?: "")
             val ext = defaultExt?.let { o.optString("container_extension").ifEmpty { it } } ?: "ts"
             out.append("#EXTINF:-1 tvg-id=\"").append(epgId)
@@ -109,7 +118,14 @@ internal fun writeSeriesEntries(
         val name = clean(o.optString("name"))
         if (id.isEmpty() || name.isEmpty()) continue
         val group = clean(cats[o.optString("category_id")] ?: "")
-        val cover = clean(o.optString("cover").takeIf { it != "null" } ?: "")
+        val cover = clean(
+            listOf("cover", "stream_icon", "movie_image", "backdrop_path")
+                .firstNotNullOfOrNull { k ->
+                    val a = o.optJSONArray(k)
+                    val v = if (a != null && a.length() > 0) a.optString(0) else o.optString(k)
+                    v.takeIf { it.isNotBlank() && it != "null" }
+                } ?: "",
+        )
         out.append("#EXTINF:-1 tvg-logo=\"").append(cover)
             .append("\" group-title=\"").append(group)
             .append("\",").append(name).append('\n')

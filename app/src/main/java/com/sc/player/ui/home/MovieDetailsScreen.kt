@@ -76,7 +76,7 @@ fun MovieDetailsScreen(
     androidx.compose.runtime.key(ch.url) {
     Box(Modifier.fillMaxSize()) {
         (meta.backdrop ?: meta.poster ?: ch.logo)?.let {
-            AsyncImage(it, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            AsyncImage(imageUrlCandidates(it).firstOrNull(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(listOf(Color(0xAA0B0714), Color(0xF20B0714))),

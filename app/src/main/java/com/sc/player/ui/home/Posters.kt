@@ -54,18 +54,21 @@ import com.sc.player.ui.theme.TextMuted
 /** صورة بوستر بنسبة 2:3؛ لو مفيش صورة بنعرض أول حرف على خلفية متدرّجة. */
 @Composable
 internal fun PosterImage(url: String?, title: String, modifier: Modifier = Modifier) {
-    var failed by remember(url) { mutableStateOf(false) }
+    // مرشحين: الرابط المطبّع، ولو فشل نفس الرابط بالبروتوكول التاني (https ⇄ http).
+    val candidates = remember(url) { imageUrlCandidates(url) }
+    var attempt by remember(url) { mutableStateOf(0) }
     Box(
         modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF1E1E26), Color(0xFF0A0A0E)))),
         contentAlignment = Alignment.Center,
     ) {
         com.sc.player.ui.theme.SCLogo(44.dp)
-        if (url != null && !failed) {
+        val model = candidates.getOrNull(attempt)
+        if (model != null) {
             AsyncImage(
-                model = url,
+                model = model,
                 contentDescription = title,
                 contentScale = ContentScale.Crop,
-                onError = { failed = true },
+                onError = { attempt++ },
                 modifier = Modifier.fillMaxSize(),
             )
         }

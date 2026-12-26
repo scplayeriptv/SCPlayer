@@ -168,7 +168,7 @@ internal fun PremiumHome(
         Mashrabiya(Modifier.fillMaxSize())
         if (poster != null) {
             AsyncImage(
-                model = poster, contentDescription = null, contentScale = ContentScale.Crop,
+                model = imageUrlCandidates(poster).firstOrNull(), contentDescription = null, contentScale = ContentScale.Crop,
                 alpha = 0.16f, modifier = Modifier.fillMaxSize().blur(28.dp),
             )
             Box(Modifier.fillMaxSize().background(PalaceBg.copy(alpha = 0.55f)))
@@ -664,7 +664,7 @@ private fun ContinueCard(ch: Channel, compact: Boolean, modifier: Modifier = Mod
             contentAlignment = Alignment.Center,
         ) {
             if (!ch.logo.isNullOrBlank()) {
-                AsyncImage(model = ch.logo, contentDescription = ch.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                AsyncImage(model = imageUrlCandidates(ch.logo).firstOrNull(), contentDescription = ch.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             } else {
                 Icon(
                     if (ch.kind() == Kind.Series) Icons.Filled.VideoLibrary else Icons.Filled.Movie,

@@ -59,9 +59,10 @@
 -keep class androidx.media3.cast.** { *; }
 -dontwarn androidx.media3.**
 
-# ---- Coil (صور البوسترات).
+# ---- Coil (صور البوسترات): تثبيت كامل، أي حذف/إعادة تسمية هنا بيوقع
+#      تحميل البوسترات بصمت ويفضل الـ placeholder بس.
 -dontwarn coil.**
--keepnames class coil.** { *; }
+-keep class coil.** { *; }
 
 # ---- Kotlin coroutines (قواعد رسمية للـ ServiceLoader/Dispatchers).
 -keepnames class kotlinx.coroutines.internal.MainDispatcherFactory {}

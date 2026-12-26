@@ -66,8 +66,9 @@ internal fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 @Composable
 internal fun ChannelLogo(ch: Channel, boxSize: Dp, modifier: Modifier = Modifier) {
     Box(modifier.size(boxSize), contentAlignment = Alignment.Center) {
-        var failed by remember(ch.logo) { mutableStateOf(false) }
-        if (ch.logo == null || failed) {
+        val candidates = remember(ch.logo) { imageUrlCandidates(ch.logo) }
+        var attempt by remember(ch.logo) { mutableStateOf(0) }
+        if (candidates.getOrNull(attempt) == null) {
             Box(Modifier.fillMaxSize().clip(CircleShape).background(BrandBrush), contentAlignment = Alignment.Center) {
                 Text(
                     ch.name.trim().take(1).uppercase(),
@@ -78,10 +79,10 @@ internal fun ChannelLogo(ch: Channel, boxSize: Dp, modifier: Modifier = Modifier
             }
         } else {
             AsyncImage(
-                model = ch.logo,
+                model = candidates[attempt],
                 contentDescription = ch.name,
                 contentScale = ContentScale.Fit,
-                onError = { failed = true },
+                onError = { attempt++ },
                 modifier = Modifier.fillMaxSize(),
             )
         }
