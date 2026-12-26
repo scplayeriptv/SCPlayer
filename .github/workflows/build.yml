@@ -28,29 +28,63 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
-      - run: gradle testDebugUnitTest assembleDebug --no-daemon -PappVersionCode=${{ github.run_number }}
+      # النسخة المنشورة = release (R8 + تقليص موارد + splits لكل معمارية)،
+      # موقعة بنفس debug.keystore عشان التحديث يثبّت فوق النسخة الحالية.
+      - run: gradle testDebugUnitTest assembleRelease --no-daemon -PappVersionCode=${{ github.run_number }}
       - uses: actions/upload-artifact@v4
         with:
-          name: SCPlayer-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: SCPlayer-release-apks
+          path: app/build/outputs/apk/release/*.apk
       - name: Publish release (for in-app update)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           NEW=${{ github.run_number }}
-          cp app/build/outputs/apk/debug/app-debug.apk SCPlayer.apk
-          SHA=$(sha256sum SCPlayer.apk | cut -d' ' -f1)
-          ASSETS="SCPlayer.apk"
-          # باتش فروقات بين الإصدار المنشور حاليًا والجديد (لو فشل نكمّل بالـ APK الكامل بس)
+          OUT=app/build/outputs/apk/release
+          ls -la "$OUT"
+          # أسماء أصول ثابتة يعرفها الـ updater:
+          #   SCPlayer.apk              = universal (المعماريتين) — اسم التوافق:
+          #                               الـ updater القديم بيدوّر عليه وبيثبّت الانتقالة على أي جهاز
+          #   SCPlayer-arm64-v8a.apk    = نسخة arm64 الصغيرة
+          #   SCPlayer-armeabi-v7a.apk  = نسخة armeabi-v7a الصغيرة
+          cp "$OUT/app-universal-release.apk" SCPlayer.apk
+          cp "$OUT/app-arm64-v8a-release.apk" SCPlayer-arm64-v8a.apk
+          cp "$OUT/app-armeabi-v7a-release.apk" SCPlayer-armeabi-v7a.apk
+          SHA_UNIVERSAL=$(sha256sum SCPlayer.apk | cut -d' ' -f1)
+          SHA_ARM64=$(sha256sum SCPlayer-arm64-v8a.apk | cut -d' ' -f1)
+          SHA_V7=$(sha256sum SCPlayer-armeabi-v7a.apk | cut -d' ' -f1)
+          ASSETS="SCPlayer.apk SCPlayer-arm64-v8a.apk SCPlayer-armeabi-v7a.apk"
+          # باتشات فروقات لكل نسخة على حدة، من نفس نسخة الإصدار المنشور حاليًا.
+          # أول انتقالة من universal: الإصدار القديم فيه SCPlayer.apk بس، فبيتعمل
+          # باتش الـ universal (بالاسم القديم patch-OLD-to-NEW.bsdiff عشان الـ updater
+          # القديم يلاقيه)، ونسخ المعماريات بتتنزّل كاملة أول مرة وبعدها بباتشاتها.
           OLD=$(gh release view latest --json name -q .name 2>/dev/null | grep -oE '[0-9]+$' || true)
-          if [ -n "$OLD" ] && gh release download latest -p SCPlayer.apk -O old.apk; then
-            PATCH="patch-${OLD}-to-${NEW}.bsdiff"
-            if python3 -m venv pv && pv/bin/pip install bsdiff4 \
-               && pv/bin/python -c "import bsdiff4; bsdiff4.file_diff('old.apk','SCPlayer.apk','$PATCH')"; then
-              ASSETS="$ASSETS $PATCH"
+          if [ -n "$OLD" ] && [ "$OLD" != "$NEW" ]; then
+            mkdir -p old-assets
+            if gh release download latest -p '*.apk' -D old-assets; then
+              if python3 -m venv pv && pv/bin/pip install bsdiff4; then
+                make_patch() {
+                  # $1 = ملف قديم, $2 = ملف جديد, $3 = اسم الباتش
+                  if [ -f "$1" ] && pv/bin/python -c "import bsdiff4,sys; bsdiff4.file_diff(sys.argv[1],sys.argv[2],sys.argv[3])" "$1" "$2" "$3"; then
+                    ASSETS="$ASSETS $3"
+                  fi
+                }
+                # universal: الاسم القديم (توافق) + اسم النسخة الصريح، نفس المحتوى
+                make_patch old-assets/SCPlayer.apk SCPlayer.apk "patch-${OLD}-to-${NEW}.bsdiff"
+                if [ -f "patch-${OLD}-to-${NEW}.bsdiff" ]; then
+                  cp "patch-${OLD}-to-${NEW}.bsdiff" "patch-universal-${OLD}-to-${NEW}.bsdiff"
+                  ASSETS="$ASSETS patch-universal-${OLD}-to-${NEW}.bsdiff"
+                fi
+                make_patch old-assets/SCPlayer-arm64-v8a.apk SCPlayer-arm64-v8a.apk "patch-arm64-v8a-${OLD}-to-${NEW}.bsdiff"
+                make_patch old-assets/SCPlayer-armeabi-v7a.apk SCPlayer-armeabi-v7a.apk "patch-armeabi-v7a-${OLD}-to-${NEW}.bsdiff"
+              fi
             fi
           fi
           gh release delete latest --yes --cleanup-tag || true
+          # ملاحظات الإصدار بيقراها الـ updater: رقم البيلد + بصمة كل نسخة.
+          # سطر "sha256 <hash>" القديم = بصمة الـ universal (توافق مع الـ updater القديم).
+          NOTES=$(printf 'build %s\nsha256 %s\nsha256-universal %s\nsha256-arm64-v8a %s\nsha256-armeabi-v7a %s' \
+            "$NEW" "$SHA_UNIVERSAL" "$SHA_UNIVERSAL" "$SHA_ARM64" "$SHA_V7")
           gh release create latest $ASSETS --target main --latest \
             --title "SC Player build $NEW" \
-            --notes "$(printf 'build %s\nsha256 %s' "$NEW" "$SHA")"
+            --notes "$NOTES"
