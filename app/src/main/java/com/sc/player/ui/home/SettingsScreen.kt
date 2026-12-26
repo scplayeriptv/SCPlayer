@@ -417,7 +417,7 @@ fun SettingsScreen(
                         null,
                         // parentalTick بس عشان السطر يتحدّث بعد أي تغيير
                         value = parentalTick.let {
-                            val n = prefs.lockedGroups().size
+                            val n = prefs.lockedGroups().size + prefs.lockedSections().size
                             when {
                                 !prefs.hasPin() -> stringResource(R.string.parental_off)
                                 ParentalSession.unlocked -> stringResource(R.string.parental_unlocked)
@@ -563,7 +563,7 @@ fun SettingsScreen(
     if (cfgS.screenWidthDp >= 600) {
         val installedTxt = stringResource(R.string.installed_build, updater.currentVersionCode().toInt())
         val parentalValue = parentalTick.let {
-            val n = prefs.lockedGroups().size
+            val n = prefs.lockedGroups().size + prefs.lockedSections().size
             when {
                 !prefs.hasPin() -> stringResource(R.string.parental_off)
                 ParentalSession.unlocked -> stringResource(R.string.parental_unlocked)

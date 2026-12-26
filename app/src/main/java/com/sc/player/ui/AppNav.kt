@@ -19,8 +19,11 @@ import com.sc.player.ui.multi.MultiViewScreen
 import com.sc.player.ui.onboarding.OnboardingScreen
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import com.sc.player.ui.player.PlayerScreen
 import com.sc.player.ui.playlists.PlaylistsScreen
 import com.sc.player.ui.splash.SplashScreen
@@ -50,19 +53,24 @@ fun AppNav() {
     NavHost(
         nav,
         startDestination = "splash",
+        // انتقالات ناعمة: انزلاق خفيف + تلاشي + تكبير بسيط جدًا (خفيفة على التلفزيون)
         enterTransition = {
             if (initialState.destination.route == "splash") fadeIn(tween(400))
-            else slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(320), initialOffset = { it / 7 }) + fadeIn(tween(320))
+            else slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(300, easing = FastOutSlowInEasing), initialOffset = { it / 8 }) +
+                fadeIn(tween(300)) + scaleIn(tween(300, easing = FastOutSlowInEasing), initialScale = 0.985f)
         },
         exitTransition = {
             if (initialState.destination.route == "splash") fadeOut(tween(250))
-            else slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(260), targetOffset = { it / 12 }) + fadeOut(tween(220))
+            else slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(240, easing = FastOutSlowInEasing), targetOffset = { it / 14 }) +
+                fadeOut(tween(200)) + scaleOut(tween(240, easing = FastOutSlowInEasing), targetScale = 0.99f)
         },
         popEnterTransition = {
-            slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(320), initialOffset = { it / 12 }) + fadeIn(tween(320))
+            slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(300, easing = FastOutSlowInEasing), initialOffset = { it / 14 }) +
+                fadeIn(tween(300)) + scaleIn(tween(300, easing = FastOutSlowInEasing), initialScale = 0.99f)
         },
         popExitTransition = {
-            slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(260), targetOffset = { it / 7 }) + fadeOut(tween(220))
+            slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(240, easing = FastOutSlowInEasing), targetOffset = { it / 8 }) +
+                fadeOut(tween(200)) + scaleOut(tween(240, easing = FastOutSlowInEasing), targetScale = 0.985f)
         },
     ) {
         composable("splash") {

@@ -195,7 +195,7 @@
     <string name="series_failed">تعذّر تحميل المسلسل: %1$s</string>
     <string name="series_empty">لا توجد حلقات.</string>
     <string name="nav_search">بحث</string>
-    <string name="search_prompt">اكتب حرفين على الأقل للبحث في كل القنوات والأفلام والمسلسلات.</string>
+    <string name="search_prompt">اكتب للبحث في كل القنوات والأفلام والمسلسلات مرة واحدة.</string>
     <string name="player_back10">رجوع 10 ثواني</string>
     <string name="player_fwd10">تقديم 10 ثواني</string>
     <string name="player_options">خيارات المشغّل</string>
@@ -458,4 +458,9 @@
     <string name="pro_active">Pro مفعّل. شكراً ليك!</string>
     <string name="pro_status_on">مفعّل</string>
     <string name="pro_status_off">مقفول — دوس للتفعيل</string>
+    <string name="parental_locked_sections">الأقسام المقفولة (الدخول بالرمز)</string>
+    <string name="pin_locked_section">اكتب الرمز لفتح %1$s</string>
+    <string name="pin_delete">مسح</string>
+    <string name="search_results_count">%1$d نتيجة</string>
+    <string name="searching">جاري البحث…</string>
 </resources>

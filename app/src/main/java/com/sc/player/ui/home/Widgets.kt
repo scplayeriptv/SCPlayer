@@ -187,6 +187,7 @@ internal fun ChannelRow(
     onFocus: () -> Unit,
     onToggleFav: () -> Unit,
     number: Int? = null,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -202,7 +203,7 @@ internal fun ChannelRow(
         androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Cyan, com.sc.player.ui.theme.Violet))
     } else androidx.compose.ui.graphics.SolidColor(GlassBorder)
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .onFocusChanged {
                 focused = it.isFocused

@@ -29,6 +29,8 @@ class UpdateInfo(
     val patchUrl: String? = null,
     val patchSize: Long = 0L,
     val sha256: String? = null,
+    /** نسخة المعمارية المختارة للجهاز ده: arm64-v8a / armeabi-v7a / universal. */
+    val variant: String = "universal",
 ) {
     /** الحجم اللي هيتحمّل فعليًا. */
     val downloadSize: Long get() = if (patchUrl != null) patchSize else size
@@ -73,32 +75,72 @@ class Updater(private val context: Context) {
                     .find(label)?.groupValues?.get(1)?.toLongOrNull() ?: return@withContext null
                 if (code <= currentVersionCode()) return@withContext null
                 val assets = json.optJSONArray("assets") ?: return@withContext null
-                val sha = Regex("""sha256\s+([0-9a-fA-F]{64})""").find(label)?.groupValues?.get(1)?.lowercase()
-                val patchName = "patch-${currentVersionCode()}-to-$code.bsdiff"
-                var apkUrl: String? = null
-                var apkSize = 0L
-                var patchUrl: String? = null
-                var patchSize = 0L
+                // خريطة أصول الإصدار بالاسم
+                val byName = HashMap<String, Pair<String, Long>>()
                 for (i in 0 until assets.length()) {
                     val a = assets.getJSONObject(i)
-                    val name = a.optString("name")
-                    if (name.endsWith(".apk", ignoreCase = true)) {
-                        apkUrl = a.getString("browser_download_url")
-                        apkSize = a.optLong("size", 0L)
-                    } else if (name == patchName) {
-                        patchUrl = a.getString("browser_download_url")
-                        patchSize = a.optLong("size", 0L)
-                    }
+                    byName[a.optString("name")] =
+                        a.getString("browser_download_url") to a.optLong("size", 0L)
                 }
-                if (apkUrl == null) return@withContext null
-                val canPatch = patchUrl != null && sha != null && baseApk() != null
+                // اختيار نسخة المعمارية: أول معمارية مدعومة عند الجهاز ليها APK منشور،
+                // وإلا الـ universal (SCPlayer.apk) — وهو كمان اسم التوافق مع الإصدارات القديمة.
+                val variant = Build.SUPPORTED_ABIS.firstOrNull { abi ->
+                    abi in KNOWN_ABIS && byName.containsKey("SCPlayer-$abi.apk")
+                } ?: "universal"
+                val apk = byName[if (variant == "universal") "SCPlayer.apk" else "SCPlayer-$variant.apk"]
+                    ?: byName["SCPlayer.apk"]
+                    ?: return@withContext null
+                val effectiveVariant = if (apk === byName["SCPlayer.apk"] && variant != "universal") "universal" else variant
+                // بصمة النسخة المختارة من ملاحظات الإصدار:
+                // sha256-<variant> <hash>، والقديمة sha256 <hash> هي بصمة الـ universal.
+                val sha = Regex("""sha256-${Regex.escape(effectiveVariant)}\s+([0-9a-fA-F]{64})""")
+                    .find(label)?.groupValues?.get(1)?.lowercase()
+                    ?: if (effectiveVariant == "universal") {
+                        Regex("""sha256\s+([0-9a-fA-F]{64})""").find(label)?.groupValues?.get(1)?.lowercase()
+                    } else {
+                        null
+                    }
+                // الباتش لازم يكون لنفس النسخة: patch-<variant>-OLD-to-NEW.bsdiff
+                // والاسم القديم patch-OLD-to-NEW.bsdiff هو باتش الـ universal.
+                val old = currentVersionCode()
+                val patch = byName["patch-$effectiveVariant-$old-to-$code.bsdiff"]
+                    ?: if (effectiveVariant == "universal") byName["patch-$old-to-$code.bsdiff"] else null
+                // الباتش بيشتغل بس لو النسخة المثبّتة حاليًا هي نفس نسخة الباتش:
+                // اللي على universal وبيتنقل لنسخة معمارية بينزّلها كاملة مرة واحدة،
+                // وبعدها باتشات المعمارية بتشتغل عادي.
+                val canPatch = patch != null && sha != null && baseApk() != null &&
+                    installedVariant() == effectiveVariant
                 UpdateInfo(
-                    code, apkUrl, apkSize,
-                    if (canPatch) patchUrl else null, if (canPatch) patchSize else 0L, sha,
+                    code, apk.first, apk.second,
+                    if (canPatch) patch?.first else null,
+                    if (canPatch) (patch?.second ?: 0L) else 0L,
+                    sha,
+                    effectiveVariant,
                 )
             }
         } catch (e: Exception) {
             null
+        }
+    }
+
+    /** نسخة الـ APK المثبّت حاليًا من مجلدات lib/ جواه: معمارية واحدة أو universal. */
+    private fun installedVariant(): String {
+        val base = baseApk() ?: return "universal"
+        return try {
+            val abis = HashSet<String>()
+            java.util.zip.ZipFile(base).use { zip ->
+                val entries = zip.entries()
+                while (entries.hasMoreElements()) {
+                    val name = entries.nextElement().name
+                    if (name.startsWith("lib/")) {
+                        val abi = name.removePrefix("lib/").substringBefore('/')
+                        if (abi in KNOWN_ABIS) abis.add(abi)
+                    }
+                }
+            }
+            if (abis.size == 1) abis.first() else "universal"
+        } catch (e: Exception) {
+            "universal"
         }
     }
 
@@ -131,6 +173,11 @@ class Updater(private val context: Context) {
             }
         }
         fetchFast(info.url, out, info.size, onProgress)
+        // تحقق من بصمة النسخة المختارة قبل فتح التثبيت (لو منشورة في ملاحظات الإصدار)
+        if (info.sha256 != null && sha256(out.readBytes()) != info.sha256) {
+            out.delete()
+            throw IOException("hash mismatch")
+        }
         out
     }
 
@@ -249,5 +296,6 @@ class Updater(private val context: Context) {
 
     private companion object {
         const val API_URL = "https://api.github.com/repos/scplayeriptv/SCPlayer/releases/latest"
+        val KNOWN_ABIS = setOf("arm64-v8a", "armeabi-v7a")
     }
 }

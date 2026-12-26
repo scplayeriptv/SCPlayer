@@ -94,12 +94,16 @@ class UserPrefs(context: Context) {
     // ---- القفل الأبوي ----
     fun hasPin(): Boolean = sp.getString("pin", null) != null
 
-    fun checkPin(pin: String): Boolean = sp.getString("pin", null) == hash(pin)
+    fun checkPin(pin: String): Boolean {
+        val stored = sp.getString("pin", null) ?: return false
+        // مقارنة ثابتة الزمن؛ الـ PIN نفسه مش بيتخزّن نص صريح أبدًا (SHA-256 بس)
+        return MessageDigest.isEqual(stored.toByteArray(), hash(pin).toByteArray())
+    }
 
     /** null = حذف الرمز (وبيمسح التصنيفات المقفولة كمان). */
     fun setPin(pin: String?) {
         val e = sp.edit()
-        if (pin == null) e.remove("pin").remove("locked") else e.putString("pin", hash(pin))
+        if (pin == null) e.remove("pin").remove("locked").remove("locked_sections") else e.putString("pin", hash(pin))
         e.apply()
     }
 
@@ -127,6 +131,13 @@ class UserPrefs(context: Context) {
 
     fun setHideDead(on: Boolean) {
         sp.edit().putBoolean("hide_dead", on).apply()
+    }
+
+    /** الأقسام المقفولة بالـ PIN: أسماء Kind (Live/Movies/Series) زي ما اختارها المستخدم من الإعدادات. */
+    fun lockedSections(): Set<String> = sp.getStringSet("locked_sections", emptySet())?.toSet() ?: emptySet()
+
+    fun setLockedSections(sections: Set<String>) {
+        sp.edit().putStringSet("locked_sections", sections).apply()
     }
 
     fun lockedGroups(): Set<String> = sp.getStringSet("locked", emptySet())?.toSet() ?: emptySet()

@@ -133,7 +133,7 @@ fun MpvPlayerScreen(startIndex: Int, onBack: () -> Unit, onFail: () -> Unit) {
 
     fun saveNow() {
         if (started != true || dur < 60f) return
-        positions.save(channel.url, (pos * 1000).toLong(), (dur * 1000).toLong())
+        positions.save(channel.url, (pos * 1000).toLong(), (dur * 1000).toLong(), channel.name, channel.logo, channel.group)
     }
 
     // ملء الشاشة + بالعرض + الشاشة منوّرة

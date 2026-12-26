@@ -42,14 +42,42 @@ android {
         }
     }
 
+    // تقسيم حسب المعمارية: APK صغير لكل معمارية + نسخة universal.
+    // الـ universal (SCPlayer.apk) بتفضل منشورة عشان الـ updater القديم عند
+    // المستخدمين الحاليين يثبّت الانتقالة على أي جهاز، وبعدها الـ updater
+    // الجديد بيختار نسخة المعمارية حسب Build.SUPPORTED_ABIS.
+    // كل النسخ بنفس versionCode عشان منطق الباتشات يفضل بسيط ومتوافق.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = true
+        }
+    }
+
     buildTypes {
-        release { isMinifyEnabled = false }
+        // النسخة المنشورة (GitHub Releases + التحديث داخل التطبيق):
+        // R8 + تقليص موارد، وبنفس debug.keystore ونفس الحزمة com.sc.player
+        // عشان التحديث يثبّت فوق النسخة الحالية من غير حذف بيانات.
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            signingConfig = signingConfigs.getByName("debug")
+        }
         // نسخة Google Play: دفع عن طريق Play Billing، من غير تحديث ذاتي ولا إذن تثبيت APK
         create("play") {
             initWith(getByName("release"))
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             buildConfigField("boolean", "PLAY", "true")
-            signingConfigs.findByName("play")?.let { signingConfig = it }
+            // توقيع Play بس لو المفتاح موجود في البيئة؛ غير كده النسخة غير موقعة
+            // (مش بنوقّع نسخة Play بمفتاح debug بالغلط)
+            signingConfig = signingConfigs.findByName("play")
             matchingFallbacks += listOf("release")
         }
     }

@@ -282,8 +282,9 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
         val id = player.currentMediaItem?.mediaId?.takeIf { it.isNotEmpty() } ?: return
         val d = player.duration
         if (player.isCurrentMediaItemLive || d == androidx.media3.common.C.TIME_UNSET || d < 60_000L) return
-        positions.save(id, player.currentPosition, d)
-        queue.firstOrNull { it.url == id }?.let { com.sc.player.data.WatchNext.update(ctx, it, player.currentPosition, d) }
+        val item = queue.firstOrNull { it.url == id }
+        positions.save(id, player.currentPosition, d, item?.name, item?.logo, item?.group)
+        item?.let { com.sc.player.data.WatchNext.update(ctx, it, player.currentPosition, d) }
     }
     DisposableEffect(Unit) { onDispose { saveNow(); player.release() } }
     LaunchedEffect(player) {

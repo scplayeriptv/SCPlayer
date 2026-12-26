@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -212,6 +213,11 @@ private fun Shell(
     var recentUrls by remember { mutableStateOf(prefs.recents()) }
 
     var lockedGroups by remember { mutableStateOf(prefs.lockedGroups()) }
+    var lockedSections by remember { mutableStateOf(prefs.lockedSections()) }
+    var sectionPinFor by remember { mutableStateOf<Dest?>(null) }
+    var sectionPinError by remember { mutableStateOf<String?>(null) }
+    var pendingGuide by remember { mutableStateOf(false) }
+    var pendingMulti by remember { mutableStateOf(false) }
     var hiddenGroups by remember { mutableStateOf(prefs.hiddenGroups()) }
     var dedupe by remember { mutableStateOf(prefs.dedupe()) }
     var deadUrls by remember { mutableStateOf(prefs.deadUrls()) }
@@ -269,13 +275,38 @@ private fun Shell(
     val liveAll = remember(channels) { channels.filter { it.kind() == Kind.Live } }
     val allGroups = remember(channels) { channels.map { it.group }.distinct().sorted() }
 
-    val byKind = remember(visible) { visible.groupBy { it.kind() } }
-    val counts = remember(byKind) { Kind.values().associateWith { byKind[it]?.size ?: 0 } }
-    val byUrl = remember(visible) { visible.associateBy { it.url } }
+    // قسم مقفول ولسه ما اتفتحش بالـ PIN: محتواه ما يظهرش في البحث ولا الرئيسية ولا القوائم،
+    // لكن عدّاد البوابة بيضل العدد الحقيقي الكامل
+    val sectionLocked = prefs.hasPin() && !unlocked && lockedSections.isNotEmpty()
+    val contentVisible = remember(visible, sectionLocked, lockedSections) {
+        if (!sectionLocked) visible else visible.filter { it.kind().name !in lockedSections }
+    }
+    val byKind = remember(contentVisible) { contentVisible.groupBy { it.kind() } }
+    val counts = remember(visible) {
+        val grouped = visible.groupBy { it.kind() }
+        Kind.values().associateWith { grouped[it]?.size ?: 0 }
+    }
+    val byUrl = remember(contentVisible) { contentVisible.associateBy { it.url } }
     val recents = remember(byUrl, recentUrls) { recentUrls.mapNotNull { byUrl[it] } }
-    // صف الرئيسية الأفقية: آخر مشاهدة ثم المفضلة (من غير تكرار)
-    val quick = remember(recents, favs, byUrl) {
-        recents + favs.mapNotNull { byUrl[it] }.filter { f -> recents.none { it.url == f.url } }.take(24)
+    // صف «أكمل المشاهدة» في الرئيسية: اللي لسه في نص المشاهدة فعلًا من PositionStore
+    // (أحدث الأول، بالتقدم الحقيقي)؛ لو مفيش تاريخ الصف بيختفي خالص
+    var resumeTick by remember { mutableIntStateOf(0) }
+    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) resumeTick++
+        }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
+    val quick = remember(byUrl, resumeTick, destName, sectionLocked, lockedSections, lockedGroups, unlocked) {
+        com.sc.player.data.PositionStore(ctx).entries().mapNotNull { entry ->
+            val ch = byUrl[entry.url] ?: entry.toChannel() ?: return@mapNotNull null
+            // محتوى قسم/تصنيف مقفول ما يبانش في الصف قبل فتح القفل
+            if (sectionLocked && ch.kind().name in lockedSections) null
+            else if (!unlocked && lockedGroups.isNotEmpty() && ch.group in lockedGroups) null
+            else ch
+        }.take(18)
     }
 
     var openSeries by remember { mutableStateOf<Channel?>(null) }
@@ -296,13 +327,38 @@ private fun Shell(
     LaunchedEffect(deep, needPick) {
         if (deep != null && !needPick) {
             com.sc.player.data.DeepLink.item.value = null
-            play(listOf(deep), 0)
+            // عنصر من قسم مقفول (صف Watch Next في التلفزيون) ما يتخطاش الـ PIN
+            if (sectionLocked && deep.kind().name in lockedSections) {
+                sectionPinError = null
+                sectionPinFor = when (deep.kind()) {
+                    Kind.Movies -> Dest.Movies
+                    Kind.Series -> Dest.Series
+                    else -> Dest.LiveTv
+                }
+            } else {
+                play(listOf(deep), 0)
+            }
         }
+    }
+
+    fun sectionOf(d: Dest): String? = when (d) {
+        Dest.LiveTv -> Kind.Live.name
+        Dest.Movies -> Kind.Movies.name
+        Dest.Series -> Kind.Series.name
+        else -> null
     }
 
     fun go(d: Dest) {
         openSeries = null
         openDetails = null
+        val section = sectionOf(d)
+        if (section != null && sectionLocked && section in lockedSections) {
+            sectionPinError = null
+            pendingGuide = false
+            pendingMulti = false
+            sectionPinFor = d
+            return
+        }
         if (d == Dest.Settings && kids && prefs.hasPin() && !settingsPinOk) {
             pinError = null
             settingsPin = true
@@ -362,13 +418,21 @@ private fun Shell(
                 reloading = reloading,
                 version = version,
                 onOpen = { go(it) },
-                onGuide = { onGuide(byKind[Kind.Live]?.takeIf { it.isNotEmpty() } ?: visible) },
-                onMulti = { onMulti(byKind[Kind.Live]?.takeIf { it.isNotEmpty() } ?: visible) },
+                onGuide = {
+                    if (sectionLocked && Kind.Live.name in lockedSections) {
+                        sectionPinError = null; pendingGuide = true; pendingMulti = false; sectionPinFor = Dest.LiveTv
+                    } else onGuide(byKind[Kind.Live]?.takeIf { it.isNotEmpty() } ?: contentVisible)
+                },
+                onMulti = {
+                    if (sectionLocked && Kind.Live.name in lockedSections) {
+                        sectionPinError = null; pendingMulti = true; pendingGuide = false; sectionPinFor = Dest.LiveTv
+                    } else onMulti(byKind[Kind.Live]?.takeIf { it.isNotEmpty() } ?: contentVisible)
+                },
                 onDownloads = onDownloads,
                 onReload = onReload,
                 onExit = { ctx.findActivity()?.finish() },
                 onPlayRecent = { play(recents, it) },
-                onPlayQuick = { openItem(quick, it) },
+                onPlayQuick = { play(quick, it) },
                 onToggleFav = { favs = prefs.toggleFavorite(it) },
                 profile = profile,
                 onProfile = { showSwitcher = true },
@@ -393,7 +457,7 @@ private fun Shell(
                 )
             }
             Dest.Search -> SearchScreen(
-                items = visible,
+                items = contentVisible,
                 favs = favs,
                 epgTick = epgTick,
                 onToggleFav = { favs = prefs.toggleFavorite(it) },
@@ -407,6 +471,7 @@ private fun Shell(
                 checkable = liveAll,
                 onParentalChanged = {
                     lockedGroups = prefs.lockedGroups()
+                    lockedSections = prefs.lockedSections()
                     unlocked = ParentalSession.unlocked
                 },
                 onPlaylists = onPlaylists,
@@ -414,8 +479,12 @@ private fun Shell(
                     when (tool) {
                         "radio" -> destName = Dest.Radio.name
                         "search" -> destName = Dest.Search.name
-                        "guide" -> onGuide(byKind[Kind.Live]?.takeIf { it.isNotEmpty() } ?: visible)
-                        "multi" -> onMulti(byKind[Kind.Live]?.takeIf { it.isNotEmpty() } ?: visible)
+                        "guide" -> if (sectionLocked && Kind.Live.name in lockedSections) {
+                            sectionPinError = null; pendingGuide = true; pendingMulti = false; sectionPinFor = Dest.LiveTv
+                        } else onGuide(byKind[Kind.Live]?.takeIf { it.isNotEmpty() } ?: contentVisible)
+                        "multi" -> if (sectionLocked && Kind.Live.name in lockedSections) {
+                            sectionPinError = null; pendingMulti = true; pendingGuide = false; sectionPinFor = Dest.LiveTv
+                        } else onMulti(byKind[Kind.Live]?.takeIf { it.isNotEmpty() } ?: contentVisible)
                     }
                 },
                 onProfileChanged = { refreshProfile() },
@@ -436,6 +505,26 @@ private fun Shell(
         }
     }
 
+    // انتقال ناعم بين الشاشات: ظهور تدريجي + انزلاق خفيف من غير تركيب شاشتين في نفس الوقت
+    val enterAlpha = remember { androidx.compose.animation.core.Animatable(1f) }
+    val enterShift = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(destName, openSeries, openDetails) {
+        enterAlpha.snapTo(0f)
+        enterShift.snapTo(26f)
+        kotlinx.coroutines.coroutineScope {
+            launch { enterAlpha.animateTo(1f, androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+            launch { enterShift.animateTo(0f, androidx.compose.animation.core.tween(300, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+        }
+    }
+    val animatedContent: @Composable () -> Unit = {
+        Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                alpha = enterAlpha.value
+                translationY = enterShift.value
+            },
+        ) { content() }
+    }
+
     androidx.activity.compose.BackHandler(enabled = showSwitcher && !needPick) { showSwitcher = false }
 
     if (needPick || showSwitcher) {
@@ -447,22 +536,54 @@ private fun Shell(
         )
     } else if (dest == Dest.Home) {
         // الرئيسية = مشغّل بمربعات، من غير شريط تنقّل
-        Box(Modifier.fillMaxSize()) { content() }
+        Box(Modifier.fillMaxSize()) { animatedContent() }
     } else if (wide && (dest == Dest.LiveTv || dest == Dest.Movies || dest == Dest.Series)) {
         // شاشات القوائم ليها شريط تنقّل علوي خاص (جوه ContentScreen)
-        Box(Modifier.fillMaxSize()) { content() }
+        Box(Modifier.fillMaxSize()) { animatedContent() }
     } else if (wide) {
         Row(Modifier.fillMaxSize()) {
             Sidebar(dest, compact = cfg.screenHeightDp < 480, onSelect = { go(it) }, onExit = { ctx.findActivity()?.finish() })
-            Box(Modifier.weight(1f).fillMaxHeight()) { content() }
+            Box(Modifier.weight(1f).fillMaxHeight()) { animatedContent() }
         }
     } else {
         Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+            Box(Modifier.weight(1f).fillMaxWidth()) { animatedContent() }
             BottomBar(dest, onSelect = { go(it) })
         }
     }
 
+    LaunchedEffect(unlocked, pendingGuide, pendingMulti) {
+        if (unlocked && pendingGuide) {
+            pendingGuide = false
+            onGuide(byKind[Kind.Live]?.takeIf { it.isNotEmpty() } ?: contentVisible)
+        } else if (unlocked && pendingMulti) {
+            pendingMulti = false
+            onMulti(byKind[Kind.Live]?.takeIf { it.isNotEmpty() } ?: contentVisible)
+        }
+    }
+    sectionPinFor?.let { target ->
+        PinDialog(
+            title = stringResource(R.string.pin_locked_section, stringResource(target.labelRes)),
+            error = sectionPinError,
+            onDismiss = {
+                // إلغاء = رجوع للرئيسية دايمًا، من غير ما ندخل القسم المقفول
+                sectionPinFor = null
+                pendingGuide = false
+                pendingMulti = false
+                destName = Dest.Home.name
+            },
+        ) { pin ->
+            if (prefs.checkPin(pin)) {
+                sectionPinFor = null
+                ParentalSession.unlocked = true
+                unlocked = true
+                // الدليل/المتعدد بيتنفذوا بعد إعادة التركيب (القوائم بتتفتح بعد فك القفل)
+                if (!pendingGuide && !pendingMulti) destName = target.name
+            } else {
+                sectionPinError = ctx.getString(R.string.pin_wrong)
+            }
+        }
+    }
     pinForProfile?.let { target ->
         PinDialog(
             title = stringResource(R.string.profile_pin_leave),

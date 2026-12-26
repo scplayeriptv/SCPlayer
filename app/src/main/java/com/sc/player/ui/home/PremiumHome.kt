@@ -1,9 +1,23 @@
 package com.sc.player.ui.home
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,6 +44,7 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -57,9 +72,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -129,6 +146,12 @@ internal fun PremiumHome(
     onProfile: () -> Unit,
     onPro: () -> Unit,
 ) {
+    val ctx = LocalContext.current
+    // شارة قفل على بوابة القسم المقفول (قبل فتحه بالـ PIN)
+    val lockedSections = remember {
+        val prefs = com.sc.player.data.UserPrefs(ctx)
+        if (prefs.hasPin() && !com.sc.player.data.ParentalSession.unlocked) prefs.lockedSections() else emptySet()
+    }
     val hero = recents.firstOrNull()
     // بوستر القوس/الخلفية من فيلم/مسلسل بس؛ لوجو قناة لايف ما ينفعش أبدًا
     val poster = hero?.takeIf {
@@ -152,13 +175,13 @@ internal fun PremiumHome(
         }
         if (wide) {
             WidePalace(
-                playlistId, playlistName, counts, hero, poster, quick, favs, reloading,
+                playlistId, playlistName, counts, hero, poster, quick, favs, reloading, lockedSections,
                 onOpen, onGuide, onDownloads, onReload, onExit, onPlayRecent, onPlayQuick,
                 onToggleFav, profile, onProfile, onPro,
             )
         } else {
             PortraitPalace(
-                playlistId, playlistName, counts, hero, poster, quick, favs, reloading,
+                playlistId, playlistName, counts, hero, poster, quick, favs, reloading, lockedSections,
                 onOpen, onGuide, onDownloads, onReload, onExit, onPlayRecent, onPlayQuick,
                 onToggleFav, profile, onProfile, onPro,
             )
@@ -170,8 +193,8 @@ internal fun PremiumHome(
 @Composable
 private fun Mashrabiya(modifier: Modifier) {
     Canvas(modifier) {
-        val step = 64.dp.toPx()
-        val gold = PalaceGold.copy(alpha = 0.055f)
+        val step = 52.dp.toPx()
+        val gold = PalaceGold.copy(alpha = 0.11f)
         var x = -size.height
         while (x < size.width + size.height) {
             drawLine(gold, Offset(x, 0f), Offset(x + size.height, size.height), strokeWidth = 1f)
@@ -198,6 +221,7 @@ private fun Mashrabiya(modifier: Modifier) {
 private fun WidePalace(
     playlistId: String, playlistName: String, counts: Map<Kind, Int>, hero: Channel?,
     poster: String?, quick: List<Channel>, favs: Set<String>, reloading: Boolean,
+    lockedSections: Set<String>,
     onOpen: (Dest) -> Unit, onGuide: () -> Unit, onDownloads: () -> Unit, onReload: () -> Unit,
     onExit: () -> Unit, onPlayRecent: (Int) -> Unit, onPlayQuick: (Int) -> Unit,
     onToggleFav: (String) -> Unit, profile: Profile, onProfile: () -> Unit, onPro: () -> Unit,
@@ -211,15 +235,19 @@ private fun WidePalace(
             verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp),
         ) {
             // تنقل علوي نصي خفيف + براند + PRO
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 4.dp)) {
                 PremiumBrand(compact)
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(if (compact) 4.dp else 10.dp))
                 NavText(stringResource(R.string.nav_home), active = true, compact = compact) {}
                 NavText(stringResource(R.string.nav_live_tv), false, compact) { onOpen(Dest.LiveTv) }
                 NavText(stringResource(R.string.nav_movies), false, compact) { onOpen(Dest.Movies) }
                 NavText(stringResource(R.string.nav_series), false, compact) { onOpen(Dest.Series) }
                 NavText(stringResource(R.string.nav_search), false, compact) { onOpen(Dest.Search) }
+                // التاريخ في الفراغ جنب «بحث» مباشرة (طلب مصطفى) بخط واضح وسطر واحد من غير قص
+                Spacer(Modifier.width(if (compact) 6.dp else 12.dp))
+                ExpiryPill(playlistId, topBar = true)
                 Box(Modifier.weight(1f))
+                // PRO لوحدها فوق على الشمال (نهاية الصف في RTL)
                 com.sc.player.ui.premium.ProBadge()
             }
             // المسرح: نص يمين (RTL أول) + قوس كبير + بوابات أقسام
@@ -230,22 +258,21 @@ private fun WidePalace(
             ) {
                 HeroText(
                     hero, favs, compact, playlistId, playlistName, profile, onProfile,
-                    Modifier.weight(1.25f).fillMaxHeight(),
+                    Modifier.weight(1.15f).fillMaxHeight(),
                     onPlay = { onPlayRecent(0) }, onToggleFav = onToggleFav, onLive = { onOpen(Dest.LiveTv) },
                 )
-                ArchPoster(poster, hero, Modifier.weight(0.85f).fillMaxHeight())
                 Row(
-                    Modifier.weight(1.45f).fillMaxHeight(),
+                    Modifier.weight(1.9f).fillMaxHeight(),
                     horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 16.dp),
                 ) {
-                    ArchPortal(stringResource(R.string.nav_live_tv), counts[Kind.Live], Icons.Filled.LiveTv, live = true, compact = compact, modifier = Modifier.weight(1f).fillMaxHeight()) { onOpen(Dest.LiveTv) }
-                    ArchPortal(stringResource(R.string.nav_movies), counts[Kind.Movies], Icons.Filled.Movie, live = false, compact = compact, modifier = Modifier.weight(1f).fillMaxHeight()) { onOpen(Dest.Movies) }
-                    ArchPortal(stringResource(R.string.nav_series), counts[Kind.Series], Icons.Filled.VideoLibrary, live = false, compact = compact, modifier = Modifier.weight(1f).fillMaxHeight()) { onOpen(Dest.Series) }
+                    ArchPortal(stringResource(R.string.nav_live_tv), counts[Kind.Live], Icons.Filled.LiveTv, R.drawable.portal_live, live = true, compact = compact, locked = Kind.Live.name in lockedSections, modifier = Modifier.weight(1f).fillMaxHeight()) { onOpen(Dest.LiveTv) }
+                    ArchPortal(stringResource(R.string.nav_movies), counts[Kind.Movies], Icons.Filled.Movie, R.drawable.portal_movies, live = false, compact = compact, locked = Kind.Movies.name in lockedSections, modifier = Modifier.weight(1f).fillMaxHeight()) { onOpen(Dest.Movies) }
+                    ArchPortal(stringResource(R.string.nav_series), counts[Kind.Series], Icons.Filled.VideoLibrary, R.drawable.portal_series, live = false, compact = compact, locked = Kind.Series.name in lockedSections, modifier = Modifier.weight(1f).fillMaxHeight()) { onOpen(Dest.Series) }
                 }
             }
+            ContinueRow(quick, compact, onPlayQuick)
             HorizontalDivider(color = PalaceLine, thickness = 1.dp)
             BottomBar(reloading, compact, onGuide, onPro, onOpen, onDownloads, onReload, onExit)
-            if (quick.isNotEmpty()) QuickRow(quick, onPlayQuick)
         }
     }
 }
@@ -254,6 +281,7 @@ private fun WidePalace(
 private fun PortraitPalace(
     playlistId: String, playlistName: String, counts: Map<Kind, Int>, hero: Channel?,
     poster: String?, quick: List<Channel>, favs: Set<String>, reloading: Boolean,
+    lockedSections: Set<String>,
     onOpen: (Dest) -> Unit, onGuide: () -> Unit, onDownloads: () -> Unit, onReload: () -> Unit,
     onExit: () -> Unit, onPlayRecent: (Int) -> Unit, onPlayQuick: (Int) -> Unit,
     onToggleFav: (String) -> Unit, profile: Profile, onProfile: () -> Unit, onPro: () -> Unit,
@@ -266,19 +294,21 @@ private fun PortraitPalace(
             PremiumBrand(compact = false)
             com.sc.player.ui.premium.ProBadge()
         }
-        TopPill(playlistId, stringResource(R.string.home_playlist, playlistName), profile, onProfile, Modifier.fillMaxWidth())
-        ArchPoster(poster, hero, Modifier.fillMaxWidth(0.72f).height(330.dp).align(Alignment.CenterHorizontally))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            ProfileChip(profile, onProfile, Modifier.widthIn(max = 140.dp))
+            ExpiryPill(playlistId, topBar = true)
+        }
         HeroText(
             hero, favs, compact = false, playlistId, playlistName, profile, onProfile,
             Modifier.fillMaxWidth(), showPill = false,
             onPlay = { onPlayRecent(0) }, onToggleFav = onToggleFav, onLive = { onOpen(Dest.LiveTv) },
         )
-        Row(Modifier.fillMaxWidth().height(190.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ArchPortal(stringResource(R.string.nav_live_tv), counts[Kind.Live], Icons.Filled.LiveTv, true, false, Modifier.weight(1f).fillMaxHeight()) { onOpen(Dest.LiveTv) }
-            ArchPortal(stringResource(R.string.nav_movies), counts[Kind.Movies], Icons.Filled.Movie, false, false, Modifier.weight(1f).fillMaxHeight()) { onOpen(Dest.Movies) }
-            ArchPortal(stringResource(R.string.nav_series), counts[Kind.Series], Icons.Filled.VideoLibrary, false, false, Modifier.weight(1f).fillMaxHeight()) { onOpen(Dest.Series) }
+        Row(Modifier.fillMaxWidth().height(250.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ArchPortal(stringResource(R.string.nav_live_tv), counts[Kind.Live], Icons.Filled.LiveTv, R.drawable.portal_live, true, false, Kind.Live.name in lockedSections, Modifier.weight(1f).fillMaxHeight()) { onOpen(Dest.LiveTv) }
+            ArchPortal(stringResource(R.string.nav_movies), counts[Kind.Movies], Icons.Filled.Movie, R.drawable.portal_movies, false, false, Kind.Movies.name in lockedSections, Modifier.weight(1f).fillMaxHeight()) { onOpen(Dest.Movies) }
+            ArchPortal(stringResource(R.string.nav_series), counts[Kind.Series], Icons.Filled.VideoLibrary, R.drawable.portal_series, false, false, Kind.Series.name in lockedSections, Modifier.weight(1f).fillMaxHeight()) { onOpen(Dest.Series) }
         }
-        if (quick.isNotEmpty()) QuickRow(quick, onPlayQuick)
+        ContinueRow(quick, compact = false, onPlayQuick)
         HorizontalDivider(color = PalaceLine, thickness = 1.dp)
         BottomBar(reloading, compact = false, onGuide, onPro, onOpen, onDownloads, onReload, onExit)
     }
@@ -303,14 +333,17 @@ private fun PremiumBrand(compact: Boolean) {
 
 @Composable
 private fun NavText(label: String, active: Boolean, compact: Boolean, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.94f else if (focused) 1.06f else 1f, spring(stiffness = Spring.StiffnessMedium), label = "navScale")
     Column(
         Modifier
-            .onFocusChanged { focused = it.isFocused }
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(RoundedCornerShape(10.dp))
             .border(if (focused) 1.5.dp else 0.dp, if (focused) PremiumGold else Color.Transparent, RoundedCornerShape(10.dp))
-            .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = if (compact) 9.dp else 13.dp, vertical = 6.dp),
+            .clickable(interactionSource = interaction, indication = null, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = if (compact) 7.dp else 13.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -356,8 +389,9 @@ private fun HeroText(
         }
         if (progress != null) {
             Row(Modifier.padding(top = if (compact) 8.dp else 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val shownProgress by animateFloatAsState(progress, tween(500), label = "heroProgress")
                 Box(Modifier.width(if (compact) 150.dp else 240.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.25f))) {
-                    Box(Modifier.fillMaxWidth(progress).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(PremiumGold))
+                    Box(Modifier.fillMaxWidth(shownProgress).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(PremiumGold))
                 }
                 Text("${(progress * 100).toInt()}%", color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
@@ -401,64 +435,62 @@ private fun HeroText(
             }
         }
         if (showPill) {
-            TopPill(
-                playlistId, stringResource(R.string.home_playlist, playlistName), profile, onProfile,
-                Modifier.padding(top = if (compact) 10.dp else 16.dp).widthIn(max = 460.dp),
-            )
-        }
-    }
-}
-
-/** القوس الكبير: بوستر آخر فيلم/مسلسل، أو مشهد متدرج بالشعار لو آخر حاجة لايف. */
-@Composable
-private fun ArchPoster(poster: String?, hero: Channel?, modifier: Modifier) {
-    Box(
-        modifier
-            .shadow(18.dp, ArchShape, ambientColor = PalaceGold.copy(alpha = 0.35f), spotColor = PalaceGold.copy(alpha = 0.35f))
-            .clip(ArchShape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF1B2438), Color(0xFF0D0F16), Color(0xFF201606))))
-            .border(1.5.dp, PalaceGold.copy(alpha = 0.75f), ArchShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (poster != null) {
-            AsyncImage(model = poster, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent, Color(0xB3000000))),
-                ),
-            )
-        } else {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SCLogo(64.dp)
+            Row(
+                Modifier.padding(top = if (compact) 10.dp else 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Text(
-                    "SC Player", color = PremiumGold, fontSize = 17.sp,
-                    fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false,
+                    stringResource(R.string.home_playlist, playlistName), color = TextMuted,
+                    fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 180.dp),
                 )
+                ProfileChip(profile, onProfile, Modifier.widthIn(max = 140.dp))
             }
         }
-        // إطار داخلي رفيع زي زخرفة القوس في المرجع
-        Box(Modifier.fillMaxSize().padding(7.dp).border(0.8.dp, PalaceGold.copy(alpha = 0.35f), ArchShape))
     }
 }
 
 /** بوابة قسم مقوسة طويلة بالعدد الحقيقي. */
 @Composable
 private fun ArchPortal(
-    label: String, count: Int?, icon: ImageVector, live: Boolean, compact: Boolean,
+    label: String, count: Int?, icon: ImageVector, imageRes: Int, live: Boolean, compact: Boolean,
+    locked: Boolean = false,
     modifier: Modifier, onClick: () -> Unit,
 ) {
-    var focused by remember { mutableStateOf(false) }
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val pressed by interaction.collectIsPressedAsState()
+    // حركة خفيفة: تكبير ناعم + توهّج دهبي عند التركيز (ريموت) أو الضغط (لمس)
+    val portalSpring = spring<Float>(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)
+    val scale by animateFloatAsState(if (pressed) 0.97f else if (focused) 1.035f else 1f, portalSpring, label = "portalScale")
+    val glow by animateDpAsState(if (focused || pressed) 26.dp else 8.dp, tween(220), label = "portalGlow")
+    val glowAlpha by animateFloatAsState(if (focused || pressed) 0.85f else 0.35f, tween(220), label = "portalGlowAlpha")
+    val borderW by animateDpAsState(if (focused) 2.5.dp else 1.6.dp, tween(180), label = "portalBorder")
     val fmt = remember { NumberFormat.getNumberInstance(Locale.US) }
     Box(
         modifier
-            .onFocusChanged { focused = it.isFocused }
-            .shadow(if (focused) 16.dp else 8.dp, ArchShape, ambientColor = PalaceGold.copy(alpha = 0.4f), spotColor = PalaceGold.copy(alpha = 0.4f))
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .shadow(glow, ArchShape, ambientColor = PalaceGold.copy(alpha = glowAlpha), spotColor = PalaceGold.copy(alpha = glowAlpha))
             .clip(ArchShape)
             .background(Brush.verticalGradient(listOf(Color(0xFF191712), PalacePanel, Color(0xFF0B0B0E))))
-            .border(if (focused) 2.5.dp else 1.2.dp, if (focused) PremiumGold else PalaceLine, ArchShape)
-            .clickable(role = Role.Button, onClick = onClick),
+            .border(borderW, if (focused) PremiumGold else PalaceGold.copy(alpha = 0.8f), ArchShape)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.BottomCenter,
     ) {
+        // مشهد سينمائي مدمج يملأ البوابة + تعتيم تحت النصوص
+        Image(
+            painter = painterResource(imageRes), contentDescription = null,
+            contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(Color(0x66000000), Color.Transparent, Color(0x59000000), Color(0xE6000000)),
+                ),
+            ),
+        )
+        Box(Modifier.fillMaxSize().padding(6.dp).border(0.8.dp, PalaceGold.copy(alpha = 0.4f), ArchShape))
         Column(
             Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = if (compact) 12.dp else 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -466,6 +498,18 @@ private fun ArchPortal(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Icon(icon, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(if (compact) 22.dp else 28.dp))
+                if (locked) {
+                    Row(
+                        Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xCC241D10))
+                            .border(0.8.dp, PalaceLine, RoundedCornerShape(10.dp))
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(Icons.Filled.Lock, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(11.dp))
+                        Text("PIN", color = PremiumGold, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                    }
+                }
                 if (live) {
                     Row(
                         Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF3A0A10))
@@ -526,14 +570,17 @@ private fun BottomBar(
 
 @Composable
 private fun BarItem(label: String, icon: ImageVector, compact: Boolean, gold: Boolean = false, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.92f else if (focused) 1.1f else 1f, spring(stiffness = Spring.StiffnessMedium), label = "barScale")
     Column(
         Modifier
-            .onFocusChanged { focused = it.isFocused }
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(RoundedCornerShape(12.dp))
             .background(if (focused) Color.White.copy(alpha = 0.07f) else Color.Transparent)
             .border(if (focused) 1.5.dp else 0.dp, if (focused) PremiumGold else Color.Transparent, RoundedCornerShape(12.dp))
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = if (compact) 5.dp else 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -550,36 +597,113 @@ private fun BarItem(label: String, icon: ImageVector, compact: Boolean, gold: Bo
     }
 }
 
+/**
+ * صف «أكمل المشاهدة» تحت البوابات: بوسترات آخر محتوى لسه في نص المشاهدة
+ * بالتقدم الحقيقي من PositionStore، ودوسة واحدة بتكمّل من نفس الموضع.
+ * لو مفيش تاريخ مشاهدة الصف بيختفي بسلاسة.
+ */
 @Composable
-private fun QuickRow(quick: List<Channel>, onPlayQuick: (Int) -> Unit) {
-    Column(Modifier.padding(top = 4.dp)) {
-        Text(stringResource(R.string.continue_watching), color = TextMain, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        LazyRow(
-            Modifier.fillMaxWidth().padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            itemsIndexed(quick.take(18), key = { _, ch -> ch.url }) { i, ch ->
-                var focused by remember { mutableStateOf(false) }
-                val shape = RoundedCornerShape(14.dp)
-                Column(
-                    Modifier
-                        .width(158.dp)
-                        .onFocusChanged { focused = it.isFocused }
-                        .clip(shape)
-                        .background(PalacePanel)
-                        .border(if (focused) 2.dp else 1.dp, if (focused) PremiumGold else PalaceLine, shape)
-                        .clickable(role = Role.Button) { onPlayQuick(i) }
-                        .padding(8.dp),
-                ) {
-                    Box(Modifier.fillMaxWidth().height(80.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF16130C)), contentAlignment = Alignment.Center) {
-                        if (!ch.logo.isNullOrBlank() && ch.kind() != Kind.Live) {
-                            AsyncImage(model = ch.logo, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                        } else {
-                            Icon(Icons.Filled.LiveTv, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(28.dp))
-                        }
-                    }
-                    Text(ch.name, color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 7.dp))
+private fun ContinueRow(quick: List<Channel>, compact: Boolean, onPlayQuick: (Int) -> Unit) {
+    AnimatedVisibility(
+        visible = quick.isNotEmpty(),
+        enter = fadeIn(tween(300)) + expandVertically(tween(300)),
+        exit = fadeOut(tween(200)) + shrinkVertically(tween(200)),
+    ) {
+        Column(Modifier.padding(top = 2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.width(22.dp).height(2.dp).clip(RoundedCornerShape(1.dp)).background(PremiumGold))
+                Text(
+                    stringResource(R.string.continue_watching),
+                    color = TextMain,
+                    fontSize = if (compact) 14.sp else 16.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                )
+            }
+            LazyRow(
+                Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                itemsIndexed(quick.take(18), key = { _, ch -> ch.url }) { i, ch ->
+                    ContinueCard(ch, compact, Modifier.animateItem()) { onPlayQuick(i) }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContinueCard(ch: Channel, compact: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val ctx = LocalContext.current
+    // تقدم حقيقي محفوظ؛ بيتحسب من جديد كل ما الصف يتركّب (بعد الرجوع من المشغّل)
+    val progress = remember(ch.url) { PositionStore(ctx).progress(ch.url) }
+    val shownProgress by animateFloatAsState(progress ?: 0f, tween(500), label = "continueProgress")
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        if (pressed) 0.96f else if (focused) 1.05f else 1f,
+        spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "continueScale",
+    )
+    val shape = RoundedCornerShape(14.dp)
+    val cardW = if (compact) 104.dp else 128.dp
+    Column(
+        modifier
+            .width(cardW)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .shadow(if (focused) 18.dp else 5.dp, shape, ambientColor = PalaceGold.copy(alpha = 0.7f), spotColor = PalaceGold.copy(alpha = 0.7f))
+            .clip(shape)
+            .background(PalacePanel)
+            .border(if (focused) 2.dp else 1.dp, if (focused) PremiumGold else PalaceLine, shape)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
+    ) {
+        Box(
+            Modifier.fillMaxWidth().height(if (compact) 118.dp else 150.dp)
+                .background(Color(0xFF16130C)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (!ch.logo.isNullOrBlank()) {
+                AsyncImage(model = ch.logo, contentDescription = ch.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            } else {
+                Icon(
+                    if (ch.kind() == Kind.Series) Icons.Filled.VideoLibrary else Icons.Filled.Movie,
+                    contentDescription = null, tint = PremiumGold, modifier = Modifier.size(30.dp),
+                )
+            }
+            // زر تشغيل صغير فوق البوستر
+            Box(
+                Modifier.size(34.dp).clip(CircleShape)
+                    .background(Color(0xB312100A))
+                    .border(1.dp, PalaceLine, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(20.dp))
+            }
+            if (progress != null) {
+                Box(
+                    Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp)
+                        .background(Color(0x99000000)),
+                ) {
+                    Box(Modifier.fillMaxWidth(shownProgress).fillMaxHeight().background(PremiumGold))
+                }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                ch.name, color = TextMain, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            )
+            if (progress != null) {
+                Text(
+                    "${(progress * 100).toInt()}%",
+                    color = PremiumGold, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1, softWrap = false,
+                )
             }
         }
     }

@@ -197,7 +197,7 @@
     <string name="series_failed">Could not load the series: %1$s</string>
     <string name="series_empty">No episodes found.</string>
     <string name="nav_search">Search</string>
-    <string name="search_prompt">Type at least 2 letters to search all channels, movies and series.</string>
+    <string name="search_prompt">Type to search all channels, movies and series at once.</string>
     <string name="player_back10">Back 10 seconds</string>
     <string name="player_fwd10">Forward 10 seconds</string>
     <string name="player_options">Player options</string>
@@ -469,4 +469,9 @@
     <string name="pro_active">Pro is active. Thank you!</string>
     <string name="pro_status_on">Active</string>
     <string name="pro_status_off">Locked — tap to unlock</string>
+    <string name="parental_locked_sections">Locked sections (PIN required to enter)</string>
+    <string name="pin_locked_section">Enter PIN to open %1$s</string>
+    <string name="pin_delete">Delete</string>
+    <string name="search_results_count">%1$d results</string>
+    <string name="searching">Searching…</string>
 </resources>

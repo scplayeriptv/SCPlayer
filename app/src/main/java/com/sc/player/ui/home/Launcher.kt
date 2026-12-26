@@ -266,7 +266,7 @@ private val expiryCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Bo
 
 /** كبسولة انتهاء الاشتراك (لو القائمة Xtream) بلون حسب الأيام المتبقية. */
 @Composable
-private fun ExpiryPill(playlistId: String, modifier: Modifier = Modifier, compact: Boolean = false) {
+internal fun ExpiryPill(playlistId: String, modifier: Modifier = Modifier, compact: Boolean = false, topBar: Boolean = false) {
     val ctx = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     // آخر قيمة معروفة بتتحفظ (ذاكرة + SharedPreferences) فالكبسولة تظهر فورًا من أول فريم حتى لو رجعت من الإعدادات
@@ -299,6 +299,32 @@ private fun ExpiryPill(playlistId: String, modifier: Modifier = Modifier, compac
         exp == null -> null
         days < 0 -> stringResource(R.string.acc_expired)
         else -> stringResource(R.string.acc_days_left, days)
+    }
+    if (topBar) {
+        // كبسولة التاريخ جنب «بحث» في الهيدر (طلب مصطفى): خط واضح وسطر واحد كامل من غير قص
+        val pill = RoundedCornerShape(50)
+        Row(
+            modifier
+                .clip(pill)
+                .background(Color(0xCC12100A))
+                .border(1.dp, Color(0xFFC9A24B).copy(alpha = 0.65f), pill)
+                .padding(horizontal = 14.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(Icons.Filled.CalendarMonth, null, tint = color, modifier = Modifier.size(20.dp))
+            Text(
+                buildString {
+                    append(stringResource(R.string.acc_expires))
+                    append(' ')
+                    append(dateTxt)
+                    if (sub != null) { append(" · "); append(sub) }
+                },
+                color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                maxLines = 1, softWrap = false,
+            )
+        }
+        return
     }
     val shape = RoundedCornerShape(14.dp)
     Row(
