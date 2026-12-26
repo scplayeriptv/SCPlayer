@@ -81,6 +81,14 @@ android {
             matchingFallbacks += listOf("release")
         }
     }
+    // اللوجو القديم sc_logo.png ونسخة sc_logo.webp اللي اترفعت في build 142 الفاشل
+    // لسه موجودين في الريبو (الـ update.zip ما بيحذفش ملفات) وبيعملوا Duplicate resources
+    // لأنهم نفس الاسم بامتدادين. اللوجو الحالي اسمه sc_logo_seal، والقدام مستبعدين من البناء.
+    sourceSets {
+        getByName("main") {
+            res.exclude("**/sc_logo.png", "**/sc_logo.webp")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

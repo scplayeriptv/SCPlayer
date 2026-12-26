@@ -15,7 +15,7 @@ import com.sc.player.R
 @Composable
 fun SCLogo(logoSize: Dp = 44.dp) {
     Image(
-        painter = painterResource(R.drawable.sc_logo),
+        painter = painterResource(R.drawable.sc_logo_seal),
         contentDescription = "SC Player",
         modifier = Modifier.size(logoSize).clip(CircleShape),
     )
