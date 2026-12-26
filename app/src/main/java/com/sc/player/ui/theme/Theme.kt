@@ -32,6 +32,7 @@ enum class AppTheme(
     val glow: Color,
     val bgStyle: Int = 0,
 ) {
+    Premium("premium", Color(0xFF05070F), Color(0xFF0C1020), Color(0xFFEECD78), Color(0xFFEECD78), Color(0xFFB8913C), Color(0xFFEECD78), Color(0xFF7C5A1E), 4),
     Violet("violet", Color(0xFF080512), Color(0xFF110A24), Color(0xFF8B5CF6), Color(0xFFC4B5FD), Color(0xFF7C3AED), Color(0xFFA855F7), Color(0xFF2563EB)),
     Ocean("ocean", Color(0xFF04101C), Color(0xFF08203A), Color(0xFF0EA5E9), Color(0xFF7DD3FC), Color(0xFF0284C7), Color(0xFF38BDF8), Color(0xFF6366F1)),
     Emerald("emerald", Color(0xFF04120D), Color(0xFF072A1E), Color(0xFF10B981), Color(0xFF6EE7B7), Color(0xFF059669), Color(0xFF34D399), Color(0xFF0EA5E9)),
@@ -47,13 +48,13 @@ enum class AppTheme(
     Dusk("dusk", Color(0xFF0B0714), Color(0xFF1A1030), Color(0xFFFB7185), Color(0xFFFDA4AF), Color(0xFFE11D48), Color(0xFFF59E0B), Color(0xFF7C3AED), 6);
 
     companion object {
-        fun byId(id: String?): AppTheme = values().firstOrNull { it.id == id } ?: Violet
+        fun byId(id: String?): AppTheme = values().firstOrNull { it.id == id } ?: Premium
     }
 }
 
 /** الثيم الحالي (state: أي شاشة بتقرأ الألوان بتتحدّث لوحدها لما يتغيّر). */
 object ThemeState {
-    var current by androidx.compose.runtime.mutableStateOf(AppTheme.Violet)
+    var current by androidx.compose.runtime.mutableStateOf(AppTheme.Premium)
 }
 
 val Bg: Color get() = ThemeState.current.bg

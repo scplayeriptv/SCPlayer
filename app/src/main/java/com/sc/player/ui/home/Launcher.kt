@@ -146,6 +146,19 @@ internal fun Launcher(
     val proState = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val proColors = Color(0xFFFFA000) to Color(0xFF3A2400)
 
+    // تصميم V7 Premium المعتمد: الرئيسية الجديدة، وباقي المميزات زي ما هي
+    PremiumHome(
+        playlistId = playlistId, playlistName = playlistName, counts = counts,
+        recents = recents, quick = quick, favs = favs, wide = wide, reloading = reloading,
+        onOpen = onOpen, onGuide = onGuide, onDownloads = onDownloads, onReload = onReload,
+        onExit = onExit, onPlayRecent = onPlayRecent, onPlayQuick = onPlayQuick,
+        onToggleFav = onToggleFav, profile = profile, onProfile = onProfile,
+        onPro = { proState.value = true },
+    )
+    if (proState.value) com.sc.player.ui.premium.ProSheet { proState.value = false }
+    if (reloading) ReloadChip()
+    return
+
     if (wide) {
         val crimson = ThemeState.current == AppTheme.Crimson
         val cLive = if (crimson) Color(0xFFE11D2E) to Color(0xFF2A0508) else Purple
@@ -314,7 +327,7 @@ private fun VDivider() {
 
 /** كبسولة علوية زجاجية: انتهاء الاشتراك | اسم القائمة | البروفايل. */
 @Composable
-private fun TopPill(playlistId: String, status: String, profile: Profile, onProfile: () -> Unit, modifier: Modifier = Modifier) {
+internal fun TopPill(playlistId: String, status: String, profile: Profile, onProfile: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(28.dp)
     Row(
         modifier

@@ -73,7 +73,7 @@ fun AboutScreen() {
     }
 }
 
-private const val EMAIL = "Sc.downloder@gmail.com"
+private const val EMAIL = "SC.dev.eg@gmail.com"
 
 @Composable
 fun ComingSoonScreen(title: String, note: String) {

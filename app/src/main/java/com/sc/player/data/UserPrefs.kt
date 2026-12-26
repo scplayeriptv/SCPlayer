@@ -182,7 +182,14 @@ class UserPrefs(context: Context) {
         sp.edit().putBoolean("onboarded", true).apply()
     }
 
-    fun theme(): String = sp.getString("theme", "violet") ?: "violet"
+    fun theme(): String {
+        // تحديث V7 Premium: الثيم الجديد بيبقى الافتراضي مرة واحدة، وبعدها اختيار المستخدم يفضل زي ما هو
+        if (!sp.getBoolean("premium_theme_v7", false)) {
+            sp.edit().putBoolean("premium_theme_v7", true).putString("theme", "premium").apply()
+            return "premium"
+        }
+        return sp.getString("theme", "premium") ?: "premium"
+    }
 
     fun setTheme(id: String) {
         sp.edit().putString("theme", id).apply()
