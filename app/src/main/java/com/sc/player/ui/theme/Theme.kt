@@ -73,11 +73,13 @@ val Blue: Color get() = ThemeState.current.glow
 val BrandBrush: Brush get() = Brush.linearGradient(listOf(ThemeState.current.grad1, ThemeState.current.grad2))
 
 /** من غير نقطة/موجة لمس سودا على الشاشة. */
-private object NoIndication : androidx.compose.foundation.Indication {
-    @Composable
-    override fun rememberUpdatedInstance(
+private object NoIndication : androidx.compose.foundation.IndicationNodeFactory {
+    override fun create(
         interactionSource: androidx.compose.foundation.interaction.InteractionSource,
-    ): Modifier = Modifier
+    ): androidx.compose.ui.Modifier.Node = object : androidx.compose.ui.Modifier.Node() {}
+
+    override fun equals(other: Any?): Boolean = other === this
+    override fun hashCode(): Int = System.identityHashCode(this)
 }
 
 @Composable
