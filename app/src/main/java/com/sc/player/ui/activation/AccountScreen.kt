@@ -3,23 +3,24 @@ package com.sc.player.ui.activation
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,7 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sc.player.data.Activation
@@ -46,28 +47,47 @@ import java.util.Locale
 
 private val Gold = Color(0xFFFFD36B)
 private val Gold2 = Color(0xFFFF9F1C)
+private val Charcoal = Color(0xFF0B0B0F)
+private val Panel = Color(0xFF17130C)
 
 /**
- * شاشة «حسابي / Account» زي Pablo: بيانات الحساب والتفعيل في مكان واحد.
- * كل البيانات حقيقية من نظام التفعيل (Activation) والقائمة الحالية.
+ * شاشة «حسابي / Account»: خلفية فحمي نظيفة من غير خطوط قطرية،
+ * كل البيانات في شاشة واحدة من غير scroll ومن غير تداخل.
+ * التفعيل عبر موقع/لوحة التحكم، فمفيش زر واتساب.
  */
 @Composable
 fun AccountScreen(playlistId: String) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0xFF14110A), Charcoal, Color(0xFF050506))),
+        ).padding(horizontal = 18.dp, vertical = 12.dp),
     ) {
-        SCLogo(72.dp)
-        Text("حسابي", color = TextMain, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
-        Text("Account", color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        AccountCard(playlistId, Modifier.widthIn(max = 620.dp).fillMaxWidth())
+        val wide = maxWidth > maxHeight
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SCLogo(if (wide) 46.dp else 54.dp)
+                Column {
+                    Text("حسابي", color = TextMain, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 28.sp)
+                    Text("Account", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold, lineHeight = 16.sp)
+                }
+                Box(Modifier.weight(1f))
+                Text(
+                    "التفعيل من موقع/لوحة التحكم",
+                    color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                )
+            }
+            AccountCard(playlistId, Modifier.fillMaxWidth().weight(1f), fillHeight = true)
+        }
     }
 }
 
-/** كارت بيانات الحساب، بيستخدم في شاشة حسابي وفي الإعدادات ← الحساب. */
+/** كارت بيانات الحساب: شبكة صفوف واضحة، بيستخدم في حسابي وفي الإعدادات ← الحساب. */
 @Composable
-fun AccountCard(playlistId: String, modifier: Modifier = Modifier) {
+fun AccountCard(playlistId: String, modifier: Modifier = Modifier, fillHeight: Boolean = false) {
     val ctx = LocalContext.current
     LaunchedEffect(Unit) { Activation.check(ctx) }
     val mac = remember { Activation.mac(ctx) }
@@ -81,11 +101,10 @@ fun AccountCard(playlistId: String, modifier: Modifier = Modifier) {
         runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }
             .getOrNull().orEmpty().ifBlank { "—" }
     }
+    // تاريخ الانتهاء الفعلي: من السيرفر، أو بداية التجربة + 7 أيام (مش «—» أبدًا)
+    val expiresAt = Activation.effectiveExpiresAt(ctx)
+    val daysLeft = Activation.effectiveDaysLeft(ctx)
     val statusText = when (Activation.state) {
-        Activation.State.TRIAL -> {
-            val d = Activation.daysLeft()
-            if (d >= 0) "تجربة مجانية — باقي $d يوم" else "تجربة مجانية"
-        }
         Activation.State.ACTIVE -> when (Activation.plan) {
             "lifetime" -> "مفعّل — مدى الحياة"
             "year" -> "مفعّل — سنة"
@@ -95,93 +114,131 @@ fun AccountCard(playlistId: String, modifier: Modifier = Modifier) {
         Activation.State.EXPIRED -> "منتهي — يحتاج تفعيل"
         Activation.State.BLOCKED -> "موقوف"
         Activation.State.OFFLINE -> "غير متصل — آخر حالة محفوظة"
-        Activation.State.UNKNOWN ->
-            if (Activation.lockEnabled) "جاري التحقق…" else "تجربة مجانية — 7 أيام"
+        else -> if (daysLeft >= 0) "تجربة مجانية — باقي $daysLeft يوم" else "تجربة مجانية — 7 أيام"
     }
     val expireText = when {
-        Activation.plan == "lifetime" && Activation.state == Activation.State.ACTIVE -> "مدى الحياة"
-        Activation.expiresAt > 0L -> {
-            val date = SimpleDateFormat("dd-MM-yyyy", Locale.US).format(Date(Activation.expiresAt))
-            val d = Activation.daysLeft()
-            if (d >= 0) "$date — باقي $d يوم" else date
+        Activation.state == Activation.State.ACTIVE && Activation.plan == "lifetime" -> "مدى الحياة"
+        expiresAt > 0L -> {
+            val date = SimpleDateFormat("dd-MM-yyyy", Locale.US).format(Date(expiresAt))
+            if (daysLeft >= 0) "$date — باقي $daysLeft يوم" else date
         }
         else -> "—"
     }
+    val rows = listOf(
+        AccountRowData("كود التفعيل — Active Code", activeCode, true, "Active Code"),
+        AccountRowData("حالة الاشتراك", statusText, false, null),
+        AccountRowData("تاريخ الانتهاء — Expire Date", expireText, false, null),
+        AccountRowData("MAC Address", mac, true, "MAC"),
+        AccountRowData("PIN / Device Key", pin, true, "PIN"),
+        AccountRowData("القائمة الحالية", playlistName, false, null),
+        AccountRowData("إصدار التطبيق — Version", version, false, null),
+    )
     val shape = RoundedCornerShape(20.dp)
-    Column(
-        modifier.clip(shape).background(Color(0xFF17130C))
-            .border(1.dp, Gold.copy(alpha = 0.45f), shape).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    BoxWithConstraints(
+        modifier.clip(shape).background(Panel)
+            .border(1.dp, Gold.copy(alpha = 0.45f), shape).padding(14.dp),
     ) {
-        Text(
-            "بيانات الحساب — Account Info", color = Gold, fontSize = 18.sp,
-            fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        InfoRow("كود التفعيل — Active Code", activeCode, mono = true) { copy(ctx, "Active Code", activeCode) }
-        InfoRow("حالة الاشتراك", statusText)
-        InfoRow("تاريخ الانتهاء — Expire Date", expireText)
-        InfoRow("MAC Address", mac, mono = true) { copy(ctx, "MAC", mac) }
-        InfoRow("PIN / Device Key", pin, mono = true) { copy(ctx, "PIN", pin) }
-        InfoRow("القائمة الحالية", playlistName)
-        InfoRow("إصدار التطبيق — Version", version)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(50))
-                    .background(Brush.horizontalGradient(listOf(Gold, Gold2)))
-                    .clickable {
-                        val text = "تفعيل SC Player\nActive Code: $activeCode\nMAC: $mac\nPIN: $pin"
-                        runCatching {
-                            ctx.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/2${Activation.WHATSAPP}?text=${Uri.encode(text)}"))
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
+        val twoCols = maxWidth > 560.dp
+        Column(
+            if (fillHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (twoCols) {
+                Row(
+                    Modifier.fillMaxWidth().then(if (fillHeight) Modifier.weight(1f) else Modifier),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Column(
+                        Modifier.weight(1f).then(if (fillHeight) Modifier.fillMaxHeight() else Modifier),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        rows.take(4).forEach { r ->
+                            InfoRow(r.label, r.value, r.mono, if (fillHeight) Modifier.weight(1f) else Modifier) {
+                                r.copyLabel?.let { copy(ctx, it, r.value) }
+                            }
                         }
                     }
-                    .padding(vertical = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text("إرسال واتساب", color = Color(0xFF3A2400), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold) }
-            Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(50))
-                    .background(Color.White.copy(alpha = 0.10f))
-                    .border(1.dp, Gold.copy(alpha = 0.5f), RoundedCornerShape(50))
-                    .clickable { Activation.check(ctx) }
-                    .padding(vertical = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    if (Activation.checking) "جاري التحقق…" else "تحديث الحالة",
-                    color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                )
+                    Column(
+                        Modifier.weight(1f).then(if (fillHeight) Modifier.fillMaxHeight() else Modifier),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        rows.drop(4).forEach { r ->
+                            InfoRow(r.label, r.value, r.mono, if (fillHeight) Modifier.weight(1f) else Modifier) {
+                                r.copyLabel?.let { copy(ctx, it, r.value) }
+                            }
+                        }
+                        if (fillHeight) Box(Modifier.weight(1f))
+                    }
+                }
+            } else {
+                rows.forEach { r ->
+                    InfoRow(r.label, r.value, r.mono, if (fillHeight) Modifier.weight(1f) else Modifier) {
+                        r.copyLabel?.let { copy(ctx, it, r.value) }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(50))
+                        .background(Brush.horizontalGradient(listOf(Gold, Gold2)))
+                        .clickable {
+                            copy(ctx, "بيانات التفعيل", "Active Code: $activeCode\nMAC: $mac\nPIN: $pin")
+                        },
+                    contentAlignment = Alignment.Center,
+                ) { Text("نسخ بيانات التفعيل", color = Color(0xFF3A2400), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
+                Box(
+                    Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(50))
+                        .background(Color.White.copy(alpha = 0.10f))
+                        .border(1.dp, Gold.copy(alpha = 0.5f), RoundedCornerShape(50))
+                        .clickable { Activation.check(ctx) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        if (Activation.checking) "جاري التحقق…" else "تحديث الحالة",
+                        color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    )
+                }
             }
         }
     }
 }
 
+/** صف واحد: عنوان ثابت العرض + قيمة + زر نسخ، من غير أي تداخل. */
 @Composable
-private fun InfoRow(label: String, value: String, mono: Boolean = false, onCopy: (() -> Unit)? = null) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                .background(Color.White.copy(alpha = 0.07f))
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                value, color = TextMain, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold,
-                fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
-                maxLines = 1, modifier = Modifier.weight(1f),
-            )
-            if (onCopy != null) {
-                Box(
-                    Modifier.clip(RoundedCornerShape(50)).background(Gold.copy(alpha = 0.16f))
-                        .border(1.dp, Gold.copy(alpha = 0.55f), RoundedCornerShape(50))
-                        .clickable(onClick = onCopy)
-                        .padding(horizontal = 14.dp, vertical = 7.dp),
-                ) { Text("نسخ", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
-            }
+private fun InfoRow(
+    label: String,
+    value: String,
+    mono: Boolean,
+    modifier: Modifier = Modifier,
+    onCopy: () -> Unit,
+) {
+    val hasCopy = label.contains("Active Code") || label.startsWith("MAC") || label.startsWith("PIN")
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(12.dp))
+            .background(Color.White.copy(alpha = 0.06f))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            label, color = TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.width(118.dp),
+        )
+        Text(
+            value, color = TextMain, fontSize = if (mono) 17.sp else 15.sp,
+            fontWeight = FontWeight.ExtraBold, lineHeight = 20.sp,
+            fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (hasCopy) {
+            Box(
+                Modifier.clip(RoundedCornerShape(50)).background(Gold.copy(alpha = 0.16f))
+                    .border(1.dp, Gold.copy(alpha = 0.55f), RoundedCornerShape(50))
+                    .clickable(onClick = onCopy)
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
+            ) { Text("نسخ", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
         }
     }
 }
@@ -191,3 +248,5 @@ private fun copy(ctx: Context, label: String, value: String) {
     cm.setPrimaryClip(ClipData.newPlainText(label, value))
     Toast.makeText(ctx, "تم نسخ $label", Toast.LENGTH_SHORT).show()
 }
+
+private data class AccountRowData(val label: String, val value: String, val mono: Boolean, val copyLabel: String?)

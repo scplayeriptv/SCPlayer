@@ -110,7 +110,7 @@ fun ProSheet(onClose: () -> Unit) {
         ) {
             // ===== الهيدر =====
             Box(
-                Modifier.fillMaxWidth().height(120.dp)
+                Modifier.fillMaxWidth().heightIn(min = 104.dp)
                     .background(Brush.linearGradient(listOf(Color(0xFF3A2400), Color(0xFF7A3E00), Color(0xFF1B1B1E)))),
             ) {
                 Box(
@@ -118,12 +118,12 @@ fun ProSheet(onClose: () -> Unit) {
                         .clickable(onClick = onClose).align(Alignment.TopEnd),
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Filled.Close, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
-                Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
+                Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = 56.dp, top = 44.dp, bottom = 18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Filled.WorkspacePremium, null, tint = Gold1, modifier = Modifier.size(22.dp))
                         Text("Pro", color = Gold1, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
-                    Text(stringResource(R.string.pro_headline), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(R.string.pro_headline), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 28.sp, maxLines = 2)
                 }
             }
 
@@ -132,7 +132,7 @@ fun ProSheet(onClose: () -> Unit) {
                 listOf(R.string.pro_f1, R.string.pro_f2, R.string.pro_f3, R.string.pro_f4, R.string.pro_f5).forEach {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Icon(Icons.Filled.Check, null, tint = Color(0xFF4FA3FF), modifier = Modifier.size(18.dp))
-                        Text(stringResource(it), color = TextMain, fontSize = 15.sp)
+                        Text(stringResource(it), color = TextMain, fontSize = 15.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
                     }
                 }
                 Spacer(Modifier.height(4.dp))

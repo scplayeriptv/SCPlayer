@@ -104,7 +104,7 @@ fun ScreenBackground(content: @Composable () -> Unit) {
                     1 -> { aurora(); return@drawBehind }
                     2 -> { stars(); return@drawBehind }
                     3 -> { neonGrid(); return@drawBehind }
-                    4 -> { goldRays(); return@drawBehind }
+                    4 -> { cleanGoldGlow(); return@drawBehind }
                     5 -> { forestHills(); return@drawBehind }
                     6 -> { duskSun(); return@drawBehind }
                 }
@@ -204,20 +204,28 @@ private fun DrawScope.neonGrid() {
     }
 }
 
-/** أشعة ذهبية قطرية. */
-private fun DrawScope.goldRays() {
+/** توهج ذهبي نظيف: إضاءة ناعمة من فوق من غير أي خطوط قطرية. */
+private fun DrawScope.cleanGoldGlow() {
     val w = size.width
     val h = size.height
-    for (i in 0..3) {
-        val x = w * (0.1f + i * 0.28f)
-        val path = Path().apply {
-            moveTo(x, 0f); lineTo(x + w * 0.12f, 0f); lineTo(x - w * 0.25f, h); lineTo(x - w * 0.37f, h); close()
-        }
-        drawPath(path, Brush.verticalGradient(listOf(Color(0xFFF59E0B).copy(alpha = 0.16f), Color.Transparent)))
-    }
+    drawRect(
+        Brush.verticalGradient(
+            listOf(Color(0xFF171208), Color(0xFF0B0B0F), Color(0xFF050506)),
+        ),
+    )
     drawCircle(
-        Brush.radialGradient(listOf(Color(0xFFF59E0B).copy(alpha = 0.25f), Color.Transparent), center = Offset(w * 0.9f, 0f), radius = w * 0.4f),
-        radius = w * 0.4f, center = Offset(w * 0.9f, 0f),
+        Brush.radialGradient(
+            listOf(Color(0xFFF59E0B).copy(alpha = 0.14f), Color.Transparent),
+            center = Offset(w / 2f, -h * 0.15f), radius = w * 0.55f,
+        ),
+        radius = w * 0.55f, center = Offset(w / 2f, -h * 0.15f),
+    )
+    drawCircle(
+        Brush.radialGradient(
+            listOf(Color(0xFFB8913C).copy(alpha = 0.08f), Color.Transparent),
+            center = Offset(w / 2f, h * 1.1f), radius = w * 0.5f,
+        ),
+        radius = w * 0.5f, center = Offset(w / 2f, h * 1.1f),
     )
 }
 

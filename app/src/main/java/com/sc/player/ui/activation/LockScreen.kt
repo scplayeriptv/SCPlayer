@@ -3,8 +3,6 @@ package com.sc.player.ui.activation
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,8 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,7 +36,7 @@ private val Charcoal = Color(0xFF0B0B0F)
 
 /**
  * شاشة قفل انتهاء التجربة/الاشتراك: تعرض MAC + Device Key للعميل
- * عشان يبعتهم لمصطفى واتساب ويفعّله من لوحة التحكم.
+ * عشان يفعّل من موقع/لوحة التحكم (مفيش واتساب).
  */
 @Composable
 fun LockScreen(onRetry: () -> Unit) {
@@ -68,7 +64,7 @@ fun LockScreen(onRetry: () -> Unit) {
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                "للتفعيل ابعت الـ MAC والـ Device Key على واتساب ${Activation.WHATSAPP}",
+                "للتفعيل ادخل على موقع/لوحة التحكم واستخدم الـ MAC والـ Device Key دول",
                 color = Color(0xFFB8B2A7), fontSize = 15.sp, textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(20.dp))
@@ -77,19 +73,6 @@ fun LockScreen(onRetry: () -> Unit) {
             CodeBox("Device Key", key)
             Spacer(Modifier.height(22.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
-                    onClick = {
-                        val text = "تفعيل SC Player\nMAC: $mac\nDevice Key: $key"
-                        val intent = Intent(
-                            Intent.ACTION_VIEW,
-                            Uri.parse("https://wa.me/2${Activation.WHATSAPP}?text=${Uri.encode(text)}"),
-                        )
-                        runCatching { ctx.startActivity(intent) }
-                            .onFailure { Toast.makeText(ctx, "واتساب غير متاح", Toast.LENGTH_SHORT).show() }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black),
-                    shape = RoundedCornerShape(14.dp),
-                ) { Text("تفعيل عبر واتساب", fontWeight = FontWeight.Bold) }
                 OutlinedButton(
                     onClick = {
                         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

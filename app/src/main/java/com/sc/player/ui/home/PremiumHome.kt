@@ -1,6 +1,5 @@
 package com.sc.player.ui.home
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -166,7 +165,7 @@ internal fun PremiumHome(
                 ),
             ),
         )
-        Mashrabiya(Modifier.fillMaxSize())
+        // خلفية نظيفة من غير خطوط قطرية/مشربية (معيار شركة احترافية)
         if (poster != null) {
             AsyncImage(
                 model = imageUrlCandidates(poster).firstOrNull(), contentDescription = null, contentScale = ContentScale.Crop,
@@ -187,34 +186,6 @@ internal fun PremiumHome(
                 onToggleFav, profile, onProfile, onPro,
             )
         }
-    }
-}
-
-/** نقش مشربية خافت جدًا: شبكة معينات دهبي بشفافية قليلة، رسم واحد خفيف. */
-@Composable
-private fun Mashrabiya(modifier: Modifier) {
-    Canvas(modifier) {
-        val step = 52.dp.toPx()
-        val gold = PalaceGold.copy(alpha = 0.11f)
-        var x = -size.height
-        while (x < size.width + size.height) {
-            drawLine(gold, Offset(x, 0f), Offset(x + size.height, size.height), strokeWidth = 1f)
-            drawLine(gold, Offset(x + size.height, 0f), Offset(x, size.height), strokeWidth = 1f)
-            x += step
-        }
-        // نجمة ثمانية صغيرة فوق القوس كنقطة زخرفية
-        val c = Offset(size.width / 2f, 54.dp.toPx())
-        val r = 9.dp.toPx()
-        val star = Path()
-        for (i in 0 until 16) {
-            val ang = Math.PI * i / 8.0 - Math.PI / 2
-            val rad = if (i % 2 == 0) r else r * 0.45f
-            val px = c.x + (rad * kotlin.math.cos(ang)).toFloat()
-            val py = c.y + (rad * kotlin.math.sin(ang)).toFloat()
-            if (i == 0) star.moveTo(px, py) else star.lineTo(px, py)
-        }
-        star.close()
-        drawPath(star, PalaceGold.copy(alpha = 0.5f), style = Stroke(width = 1.2f))
     }
 }
 
@@ -393,15 +364,14 @@ private fun HeroText(
                     painter = painterResource(R.drawable.portal_live), contentDescription = null,
                     contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
                 )
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)))
-                if (!hero?.logo.isNullOrBlank()) {
-                    AsyncImage(
-                        model = imageUrlCandidates(hero!!.logo!!).firstOrNull(), contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.height(if (compact) 34.dp else 56.dp).widthIn(max = 150.dp),
-                    )
-                } else {
-                    Icon(Icons.Filled.LiveTv, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(30.dp))
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
+                // من غير لوجو قناة صغير فوق الصورة: أيقونة تشغيل أنيقة بس
+                Box(
+                    Modifier.size(if (compact) 40.dp else 52.dp).clip(CircleShape)
+                        .background(Color(0xB312100A)).border(1.dp, PalaceLine, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(if (compact) 22.dp else 28.dp))
                 }
             }
         }
@@ -413,7 +383,6 @@ private fun HeroText(
                 color = PremiumGold, fontSize = if (compact) 12.sp else 15.sp,
                 maxLines = 1, fontWeight = FontWeight.Bold,
             )
-            Box(Modifier.width(36.dp).height(1.dp).background(PalaceLine))
         }
         Text(
             hero?.name ?: "SC Player",
@@ -425,10 +394,10 @@ private fun HeroText(
         if (!hero?.group.isNullOrBlank()) {
             Text(hero!!.group, color = TextMuted, fontSize = if (compact) 13.sp else 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
         }
-        if (progress != null) {
-            Row(Modifier.padding(top = if (compact) 8.dp else 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (progress != null && progress in 0.02f..0.98f) {
+            Row(Modifier.fillMaxWidth().padding(top = if (compact) 8.dp else 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val shownProgress by animateFloatAsState(progress, tween(500), label = "heroProgress")
-                Box(Modifier.width(if (compact) 150.dp else 240.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.25f))) {
+                Box(Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.25f))) {
                     Box(Modifier.fillMaxWidth(shownProgress).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(PremiumGold))
                 }
                 Text("${(progress * 100).toInt()}%", color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -715,7 +684,12 @@ private fun ContinueCard(ch: Channel, compact: Boolean, modifier: Modifier = Mod
             contentAlignment = Alignment.Center,
         ) {
             if (!ch.logo.isNullOrBlank()) {
-                AsyncImage(model = imageUrlCandidates(ch.logo).firstOrNull(), contentDescription = ch.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                val isPoster = ch.kind() == Kind.Movies || ch.kind() == Kind.Series
+                AsyncImage(
+                    model = imageUrlCandidates(ch.logo).firstOrNull(), contentDescription = ch.name,
+                    contentScale = if (isPoster) ContentScale.Crop else ContentScale.Fit,
+                    modifier = if (isPoster) Modifier.fillMaxSize() else Modifier.fillMaxSize().padding(10.dp),
+                )
             } else {
                 Icon(
                     if (ch.kind() == Kind.Series) Icons.Filled.VideoLibrary else Icons.Filled.Movie,
@@ -731,7 +705,7 @@ private fun ContinueCard(ch: Channel, compact: Boolean, modifier: Modifier = Mod
             ) {
                 Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(20.dp))
             }
-            if (progress != null) {
+            if (progress != null && progress in 0.02f..0.98f) {
                 Box(
                     Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp)
                         .background(Color(0x99000000)),

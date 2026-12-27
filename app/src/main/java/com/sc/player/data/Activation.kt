@@ -38,7 +38,6 @@ object Activation {
         private set
 
     private const val PREFS = "sc_activation"
-    const val WHATSAPP = "01550080653"
 
     /** القفل مفعّل بس في نسخة المتجر وبعد توصيل السيرفر. */
     val lockEnabled: Boolean
@@ -71,9 +70,36 @@ object Activation {
     fun daysLeft(): Long =
         if (expiresAt <= 0L) -1 else ((expiresAt - System.currentTimeMillis()) / 86_400_000L).coerceAtLeast(0)
 
+    /** بداية التجربة المحلية: أول تشغيل للجهاز، بتتحفظ مرة واحدة. */
+    fun trialStart(ctx: Context): Long {
+        val sp = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        var t = sp.getLong("trial_start", 0L)
+        if (t <= 0L) {
+            t = System.currentTimeMillis()
+            sp.edit().putLong("trial_start", t).apply()
+        }
+        return t
+    }
+
+    /**
+     * تاريخ الانتهاء الفعلي للعرض: من السيرفر لو وصل، وإلا بداية التجربة + 7 أيام
+     * (عشان ما يظهرش «—» قبل ما السيرفر يتوصل). مدى الحياة = 0.
+     */
+    fun effectiveExpiresAt(ctx: Context): Long = when {
+        state == State.ACTIVE && plan == "lifetime" -> 0L
+        expiresAt > 0L -> expiresAt
+        else -> trialStart(ctx) + 7L * 86_400_000L
+    }
+
+    fun effectiveDaysLeft(ctx: Context): Long {
+        val exp = effectiveExpiresAt(ctx)
+        return if (exp <= 0L) -1 else ((exp - System.currentTimeMillis()) / 86_400_000L).coerceAtLeast(0)
+    }
+
     /** يتحقق من الحالة عند التشغيل ويزامن الـ playlist. آمن يتنادى دايمًا. */
     fun check(ctx: Context, onDone: () -> Unit = {}) {
         val app = ctx.applicationContext
+        trialStart(app) // تثبيت بداية التجربة من أول تشغيل حتى قبل توصيل السيرفر
         restore(app)
         if (!lockEnabled) { onDone(); return }
         if (checking) { onDone(); return }

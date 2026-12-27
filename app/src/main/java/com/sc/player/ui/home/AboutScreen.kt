@@ -1,93 +1,166 @@
 package com.sc.player.ui.home
 
-import com.sc.player.R
-import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.sc.player.ui.theme.BrandBrush
+import com.sc.player.R
 import com.sc.player.ui.activation.DeviceCodesCard
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.fillMaxWidth
+import com.sc.player.ui.theme.BrandBrush
 import com.sc.player.ui.theme.SCLogo
 import com.sc.player.ui.theme.TextMain
 import com.sc.player.ui.theme.TextMuted
 
+private val Gold = Color(0xFFFFD36B)
+private const val EMAIL = "SC.dev.eg@gmail.com"
+private const val PRIVACY_URL = "https://scplayeriptv.github.io/privacy.html"
+
+/**
+ * «حول التطبيق» بمعيار المتاجر: خلفية فحمي نظيفة من غير خطوط قطرية،
+ * ختم كامل ظاهر من غير قص، وكارت مركزي منظم فيه كل البيانات.
+ */
 @Composable
 fun AboutScreen() {
     val ctx = LocalContext.current
     val version = remember {
         runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull().orEmpty()
     }
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0xFF14110A), Color(0xFF0B0B0F), Color(0xFF050506))),
+        ),
     ) {
-        SCLogo(96.dp)
-        Text("SC Player", fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, style = TextStyle(brush = BrandBrush))
-        Text(stringResource(R.string.tagline), color = TextMuted, fontSize = 16.sp)
-        Text(stringResource(R.string.about_version, version), color = TextMain, fontSize = 14.sp)
-        DeviceCodesCard(Modifier.widthIn(max = 520.dp).fillMaxWidth())
-        Text(
-            stringResource(R.string.about_body),
-            color = TextMuted,
-            fontSize = 14.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.about_developer), color = TextMuted, fontSize = 13.sp)
-            Text("Mostafa Mahmoud", color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.about_contact), color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+        val wide = maxWidth > maxHeight
+        Column(
+            Modifier.fillMaxSize()
+                .then(if (maxHeight < 560.dp) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        ) {
+            // الختم كامل: مساحة كافية فوقه وتحته، من غير قص دائري
+            SCLogo(if (wide) 84.dp else 104.dp)
             Text(
-                EMAIL,
-                style = TextStyle(brush = BrandBrush),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .clickable {
-                        runCatching {
-                            ctx.startActivity(
-                                Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$EMAIL"))
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        }
-                    }
-                    .padding(8.dp),
+                "SC Player", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 40.sp,
+                style = TextStyle(brush = BrandBrush), maxLines = 1,
             )
+            Text(
+                stringResource(R.string.tagline), color = TextMuted, fontSize = 15.sp, lineHeight = 20.sp,
+                textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 520.dp),
+            )
+            // الكارت المركزي
+            val shape = RoundedCornerShape(20.dp)
+            Column(
+                Modifier.widthIn(max = 620.dp).fillMaxWidth().clip(shape)
+                    .background(Color(0xFF17130C))
+                    .border(1.dp, Gold.copy(alpha = 0.45f), shape)
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    stringResource(R.string.about_body),
+                    color = TextMuted, fontSize = 14.sp, lineHeight = 21.sp,
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(2.dp))
+                AboutRow(stringResource(R.string.about_version, "").trim().trimEnd(':'), version.ifBlank { "—" })
+                AboutRow(stringResource(R.string.about_developer), "SC Player")
+                AboutRow(stringResource(R.string.about_contact), EMAIL) {
+                    runCatching {
+                        ctx.startActivity(
+                            Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$EMAIL"))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                }
+                AboutRow("سياسة الخصوصية", "Privacy Policy") {
+                    runCatching {
+                        ctx.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                }
+            }
+            DeviceCodesCard(Modifier.widthIn(max = 620.dp).fillMaxWidth())
         }
     }
 }
 
-private const val EMAIL = "SC.dev.eg@gmail.com"
+@Composable
+private fun AboutRow(label: String, value: String, onClick: (() -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp))
+            .background(Color.White.copy(alpha = 0.06f))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            label, color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.width(130.dp),
+        )
+        Text(
+            value, color = if (onClick != null) Gold else TextMain,
+            fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 20.sp,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
 
 @Composable
 fun ComingSoonScreen(title: String, note: String) {
-    Column(
-        Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0xFF14110A), Color(0xFF0B0B0F), Color(0xFF050506))),
+        ).padding(24.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(title, color = TextMain, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-        Text(stringResource(R.string.coming_soon), style = TextStyle(brush = BrandBrush), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Text(note, color = TextMuted, fontSize = 14.sp, textAlign = TextAlign.Center)
+        Column(
+            Modifier.widthIn(max = 520.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            SCLogo(72.dp)
+            Text(title, color = TextMain, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 34.sp, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.coming_soon), style = TextStyle(brush = BrandBrush), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(note, color = TextMuted, fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center)
+        }
     }
 }
