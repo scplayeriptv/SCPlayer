@@ -168,7 +168,6 @@ fun AppNav() {
         composable("welcome") {
             WelcomeScreen(
                 onAddXtream = { nav.navigate("add/1") },
-                onAddM3u = { nav.navigate("add/0") },
                 onSettings = { nav.navigate("settings") },
             )
         }

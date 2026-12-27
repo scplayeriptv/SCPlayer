@@ -46,7 +46,7 @@ private val QrGold = Color(0xFFFFD36B)
  * أول ما الرابط يتحط في الثابت، الـ QR واسم الموقع تحته يشتغلوا على طول.
  */
 @Composable
-fun ActivationQr(size: Dp = 92.dp, modifier: Modifier = Modifier) {
+fun ActivationQr(size: Dp = 92.dp, modifier: Modifier = Modifier, english: Boolean = false) {
     val url = Activation.ACTIVATE_URL.trim()
     val bmp = remember(url) { if (url.isBlank()) null else runCatching { makeQr(url) }.getOrNull() }
     val shape = RoundedCornerShape(14.dp)
@@ -60,7 +60,7 @@ fun ActivationQr(size: Dp = 92.dp, modifier: Modifier = Modifier) {
                 Modifier.size(size).clip(shape).background(Color.White).padding(7.dp),
             ) {
                 Image(
-                    bitmap = bmp, contentDescription = "QR موقع التفعيل",
+                    bitmap = bmp, contentDescription = if (english) "Activation QR" else "QR موقع التفعيل",
                     modifier = Modifier.fillMaxSize(), filterQuality = FilterQuality.None,
                 )
             }
@@ -91,7 +91,7 @@ fun ActivationQr(size: Dp = 92.dp, modifier: Modifier = Modifier) {
             }
         }
         Text(
-            if (url.isBlank()) "QR موقع التفعيل — قريبًا"
+            if (url.isBlank()) (if (english) "Activation QR — Coming Soon" else "QR موقع التفعيل — قريبًا")
             else url.removePrefix("https://").removePrefix("http://").trimEnd('/'),
             color = if (url.isBlank()) TextMuted else QrGold,
             fontSize = 11.sp, fontWeight = FontWeight.Bold,

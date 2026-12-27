@@ -81,7 +81,6 @@ private val WelcomeGoldBrush = Brush.horizontalGradient(
 @Composable
 fun WelcomeScreen(
     onAddXtream: () -> Unit,
-    onAddM3u: () -> Unit,
     onSettings: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
@@ -98,7 +97,7 @@ fun WelcomeScreen(
             val info = runCatching { Updater(ctx).check() }.getOrNull()
             checkingUpdate = false
             if (info != null) manualUpdate = info
-            else Toast.makeText(ctx, "أنت على أحدث إصدار", Toast.LENGTH_SHORT).show()
+            else Toast.makeText(ctx, "You're on the latest version", Toast.LENGTH_SHORT).show()
         }
     }
     manualUpdate?.let { UpdateDialog(it, onDismiss = { manualUpdate = null }) }
@@ -107,9 +106,9 @@ fun WelcomeScreen(
     val pin = remember { Activation.deviceKey(ctx) }
     val daysLeft = Activation.effectiveDaysLeft(ctx)
     val trialButton = when {
-        Activation.state == Activation.State.ACTIVE -> "اشتراكك مفعّل — أضف قائمتك وابدأ"
-        daysLeft in 0..7 -> "ابدأ التجربة المجانية — باقي $daysLeft يوم"
-        else -> "ابدأ التجربة المجانية 7 أيام"
+        Activation.state == Activation.State.ACTIVE -> "Subscription Active — Add Your Playlist"
+        daysLeft in 0..7 -> "Start Free Trial — $daysLeft Days Left"
+        else -> "Start 7-Day Free Trial"
     }
 
     Box(
@@ -134,7 +133,7 @@ fun WelcomeScreen(
                         IdentityPanel(compact, Modifier.weight(1.05f).fillMaxHeight())
                         ActivationPanel(
                             mac, pin, trialButton, compact,
-                            onAddXtream, onAddM3u, onSettings, checkingUpdate, ::checkUpdateNow,
+                            onAddXtream, onSettings, checkingUpdate, ::checkUpdateNow,
                             Modifier.weight(1.15f).fillMaxHeight(),
                         )
                     }
@@ -149,7 +148,7 @@ fun WelcomeScreen(
                     IdentityPanel(compact = false, Modifier.fillMaxWidth().widthIn(max = 560.dp))
                     ActivationPanel(
                         mac, pin, trialButton, compact = false,
-                        onAddXtream, onAddM3u, onSettings, checkingUpdate, ::checkUpdateNow,
+                        onAddXtream, onSettings, checkingUpdate, ::checkUpdateNow,
                         Modifier.fillMaxWidth().widthIn(max = 560.dp),
                     )
                 }
@@ -249,7 +248,6 @@ private fun ActivationPanel(
     trialButton: String,
     compact: Boolean,
     onAddXtream: () -> Unit,
-    onAddM3u: () -> Unit,
     onSettings: () -> Unit,
     checkingUpdate: Boolean,
     onCheckUpdate: () -> Unit,
@@ -259,6 +257,8 @@ private fun ActivationPanel(
     val shape = RoundedCornerShape(24.dp)
     // ضغط تلقائي: كل الأحجام والمسافات بتتصغّر على قد ارتفاع الشاشة
     // عشان الكارت كله يبان في شاشة واحدة من غير قص ولا scroll.
+    // كارت البدء كله بالإنجليزي (طلب مصطفى) واتجاهه شمال ليمين دائمًا.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     BoxWithConstraints(modifier) {
         val s = if (maxHeight.value.isFinite()) {
             (maxHeight.value / if (compact) 335f else 575f).coerceIn(0.68f, 1f)
@@ -279,7 +279,7 @@ private fun ActivationPanel(
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(
-                "للبدء في استخدام التطبيق",
+                "Get Started",
                 color = WelcomeCream,
                 fontSize = f(if (compact) 20f else 25f),
                 lineHeight = f(if (compact) 25f else 32f),
@@ -295,14 +295,14 @@ private fun ActivationPanel(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(d(8f)),
                 ) {
-                    StepChip("1", "ادخل موقع التفعيل", s, Modifier.weight(1f))
-                    StepChip("2", "سجّل ببيانات جهازك", s, Modifier.weight(1f))
-                    StepChip("3", "أضف قائمتك وابدأ المشاهدة", s, Modifier.weight(1f))
+                    StepChip("1", "Visit the activation site", s, Modifier.weight(1f))
+                    StepChip("2", "Register your device", s, Modifier.weight(1f))
+                    StepChip("3", "Add your playlist & watch", s, Modifier.weight(1f))
                 }
             } else {
-                StepRow("1", "ادخل موقع التفعيل", "◎", compact, s)
-                StepRow("2", "سجّل ببيانات جهازك", "▣", compact, s)
-                StepRow("3", "أضف قائمتك وابدأ المشاهدة", "☰", compact, s)
+                StepRow("1", "Visit the activation site", "◎", compact, s)
+                StepRow("2", "Register your device", "▣", compact, s)
+                StepRow("3", "Add your playlist & watch", "☰", compact, s)
             }
             Box(Modifier.height(d(if (compact) 6f else 12f)))
 
@@ -329,7 +329,7 @@ private fun ActivationPanel(
                 horizontalArrangement = Arrangement.spacedBy(d(12f)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ActivationQr(d(if (compact) 48f else 88f))
+                ActivationQr(d(if (compact) 48f else 88f), english = true)
                 Column(
                     Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(d(7f)),
@@ -338,19 +338,18 @@ private fun ActivationPanel(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(d(8f)),
                     ) {
-                        OutlineButton(if (compact) "Xtream" else "إضافة Xtream", s, Modifier.weight(1f), onAddXtream)
-                        OutlineButton(if (compact) "M3U" else "إضافة M3U", s, Modifier.weight(1f), onAddM3u)
-                        OutlineButton("نسخ بياناتي", s, Modifier.weight(1f)) {
-                            copyText(ctx, "بيانات التفعيل", "MAC Device: $mac\nPIN Device: $pin")
+                        OutlineButton(if (compact) "Xtream" else "Add Xtream", s, Modifier.weight(1f), onAddXtream)
+                        OutlineButton("Copy My Details", s, Modifier.weight(1f)) {
+                            copyText(ctx, "activation details", "MAC Device: $mac\nPIN Device: $pin")
                         }
                     }
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(d(8f)),
                     ) {
-                        OutlineButton("⚙ الإعدادات", s, Modifier.weight(1f), onSettings)
+                        OutlineButton("⚙ Settings", s, Modifier.weight(1f), onSettings)
                         OutlineButton(
-                            if (checkingUpdate) "جاري الفحص…" else "فحص التحديثات",
+                            if (checkingUpdate) "Checking…" else "Check for Updates",
                             s, Modifier.weight(1f), onCheckUpdate,
                         )
                     }
@@ -359,13 +358,14 @@ private fun ActivationPanel(
             if (!compact) {
                 Box(Modifier.height(8.dp))
                 Text(
-                    "امسح الرمز بكاميرا هاتفك لتفعيل التطبيق بسرعة وأمان",
+                    "Scan the code with your phone camera to activate quickly and securely",
                     color = WelcomeMuted, fontSize = 13.sp, lineHeight = 19.sp,
                     textAlign = TextAlign.Center, maxLines = 1,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
+    }
     }
 }
 
@@ -408,7 +408,7 @@ private fun StepRow(number: String, text: String, glyph: String, compact: Boolea
             text, color = WelcomeCream,
             fontSize = ((if (compact) 14f else 17f) * s).sp,
             lineHeight = ((if (compact) 20f else 23f) * s).sp,
-            fontWeight = FontWeight.Bold, textAlign = TextAlign.End,
+            fontWeight = FontWeight.Bold, textAlign = TextAlign.Start,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
@@ -479,7 +479,7 @@ private fun DeviceRow(
                 .clickable(role = Role.Button, onClick = onCopy)
                 .padding(horizontal = (11f * s).dp, vertical = (6f * s).dp),
         ) {
-            Text("نسخ", color = WelcomeGold, fontSize = (12f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text("Copy", color = WelcomeGold, fontSize = (12f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }
@@ -552,5 +552,5 @@ private fun GoldDivider(modifier: Modifier = Modifier) {
 private fun copyText(ctx: Context, label: String, value: String) {
     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     cm.setPrimaryClip(ClipData.newPlainText(label, value))
-    Toast.makeText(ctx, "تم نسخ $label", Toast.LENGTH_SHORT).show()
+    Toast.makeText(ctx, "Copied $label", Toast.LENGTH_SHORT).show()
 }
