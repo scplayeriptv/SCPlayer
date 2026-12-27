@@ -87,7 +87,8 @@ fun ProBadge(modifier: Modifier = Modifier) {
 fun ProSheet(onClose: () -> Unit) {
     val ctx = LocalContext.current
     val play = BuildConfig.PLAY
-    LaunchedEffect(Unit) { if (play) PlayBilling.start(ctx) else Premium.refresh(ctx) }
+    // فتح Pro يعيد فحص لوحة التفعيل دايمًا (Premium.refresh) عشان تفعيل اللوحة يظهر فورًا
+    LaunchedEffect(Unit) { Premium.refresh(ctx); if (play) PlayBilling.start(ctx) }
     var plan by remember { mutableStateOf(PlayBilling.SKU_YEARLY) }
     val activity = remember {
         var c: Context? = ctx

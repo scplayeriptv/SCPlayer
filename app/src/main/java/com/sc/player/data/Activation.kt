@@ -61,6 +61,14 @@ object Activation {
     val locked: Boolean
         get() = lockEnabled && (state == State.EXPIRED || state == State.BLOCKED)
 
+    /**
+     * تفعيل اللوحة (شهر/سنة/مدى الحياة) يفتح مزايا Pro كلها زي اشتراك Pro بالظبط.
+     * التجربة المجانية لوحدها ما تفتحش Pro. مدى الحياة expiresAt=0.
+     */
+    val proActive: Boolean
+        get() = state == State.ACTIVE &&
+            (expiresAt == 0L || expiresAt > System.currentTimeMillis())
+
     fun mac(ctx: Context): String = Premium.deviceCode(ctx)
 
     // التفعيل بالـ MAC Device + PIN Device فقط (طلب مصطفى 2026-12-27).

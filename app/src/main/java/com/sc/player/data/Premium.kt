@@ -17,11 +17,20 @@ import java.util.Locale
 object Premium {
     const val LIST_URL = "https://raw.githubusercontent.com/scplayeriptv/SCPlayer/main/activations.txt"
 
-    /** حالة ملاحظة من Compose. */
-    var active by mutableStateOf(false)
-        private set
-    var checking by mutableStateOf(false)
-        private set
+    /** تفعيل Pro من مصدره الأصلي: قائمة GitHub أو Google Play. */
+    private var sourceActive by mutableStateOf(false)
+
+    /**
+     * حالة Pro الفعلية اللي كل الشاشات والبوابات بتقراها:
+     * اشتراك Pro أو تفعيل من لوحة التحكم (Activation.proActive).
+     * قراءتها في Compose بتلاحظ الحالتين، فالتفعيل من اللوحة يفتح
+     * التحميل والتسجيل والجدولة وcatch-up فورًا من غير إعادة تشغيل.
+     */
+    val active: Boolean
+        get() = sourceActive || Activation.proActive
+    private var sourceChecking by mutableStateOf(false)
+    val checking: Boolean
+        get() = sourceChecking || Activation.checking
     var lastError by mutableStateOf(false)
         private set
 
@@ -36,22 +45,31 @@ object Premium {
 
     fun init(ctx: Context) {
         val sp = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        active = sp.getBoolean("on", false) && notExpired(sp.getLong("until", 0L))
-        if (com.sc.player.BuildConfig.PLAY) PlayBilling.start(ctx) else refresh(ctx)
+        sourceActive = sp.getBoolean("on", false) && notExpired(sp.getLong("until", 0L))
+        if (com.sc.player.BuildConfig.PLAY) PlayBilling.start(ctx) else refreshSource(ctx)
     }
 
     /** نتيجة Google Play: بنخزّنها علشان تشتغل أوفلاين لحد الفحص الجاي. */
     fun applyPlay(ctx: Context, on: Boolean) {
         ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("on", on).putLong("until", 0L).apply()
-        active = on
+        sourceActive = on
     }
 
     private fun notExpired(until: Long) = until == 0L || until >= System.currentTimeMillis()
 
+    /**
+     * إعادة فحص Pro من كل المصادر: لوحة التفعيل أولًا (عشان زر «إعادة الفحص»
+     * وشاشة Pro يجيبوا تفعيل اللوحة فورًا)، وبعدين Google Play أو قائمة GitHub.
+     */
     fun refresh(ctx: Context) {
+        Activation.check(ctx)
         if (com.sc.player.BuildConfig.PLAY) { PlayBilling.refresh(ctx); return }
-        if (checking) return
-        checking = true
+        refreshSource(ctx)
+    }
+
+    private fun refreshSource(ctx: Context) {
+        if (sourceChecking) return
+        sourceChecking = true
         val app = ctx.applicationContext
         Thread {
             var ok = false
@@ -85,9 +103,9 @@ object Premium {
             if (ok) sp.edit().putBoolean("on", on).putLong("until", until).apply()
             val cur = sp.getBoolean("on", false) && notExpired(sp.getLong("until", 0L))
             android.os.Handler(android.os.Looper.getMainLooper()).post {
-                active = cur
+                sourceActive = cur
                 lastError = !ok
-                checking = false
+                sourceChecking = false
             }
         }.start()
     }
