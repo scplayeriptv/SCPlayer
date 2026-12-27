@@ -166,39 +166,7 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
     var showLock by remember { mutableStateOf(false) }
     var stats by remember { mutableStateOf("") }
 
-    val player = remember {
-        val http = DefaultHttpDataSource.Factory()
-            .setUserAgent("SCPlayer/0.1 (Android)")
-            .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(15_000)
-            .setReadTimeoutMs(20_000)
-        val hw = com.sc.player.data.UserPrefs(ctx).hardwareDecoding()
-        val selector = androidx.media3.exoplayer.mediacodec.MediaCodecSelector { mime, secure, tunneling ->
-            val all = androidx.media3.exoplayer.mediacodec.MediaCodecUtil.getDecoderInfos(mime, secure, tunneling)
-            if (hw) all else all.sortedBy { if (it.softwareOnly) 0 else 1 }
-        }
-        val renderers = androidx.media3.exoplayer.DefaultRenderersFactory(ctx)
-            .setMediaCodecSelector(selector)
-            .setEnableDecoderFallback(true)
-        val lc = when (com.sc.player.data.UserPrefs(ctx).bufferMode()) {
-            0 -> androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(3_000, 12_000, 500, 1_500)
-            2 -> androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(30_000, 120_000, 2_500, 5_000)
-            else -> androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(15_000, 50_000, 1_000, 2_500)
-        }.setPrioritizeTimeOverSizeThresholds(true).build()
-        ExoPlayer.Builder(ctx, renderers)
-            .setLoadControl(lc)
-            .setAudioAttributes(
-                androidx.media3.common.AudioAttributes.Builder()
-                    .setUsage(androidx.media3.common.C.USAGE_MEDIA)
-                    .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MOVIE)
-                    .build(),
-                true,
-            )
-            .setHandleAudioBecomingNoisy(true)
-            .setWakeMode(androidx.media3.common.C.WAKE_MODE_NETWORK)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(ctx, fastExtractors()).setDataSourceFactory(http))
-            .build()
-    }
+    val player = remember { com.sc.player.data.SharedPlayer.get(ctx) }
     val prefs = remember { com.sc.player.data.UserPrefs(ctx) }
     val autoReconnect = remember { prefs.autoReconnect() }
     val showStats = remember { prefs.showStats() }
@@ -268,6 +236,7 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
             val left = sleepAt - android.os.SystemClock.elapsedRealtime()
             if (left <= 0L) {
                 player.pause()
+                com.sc.player.data.SharedPlayer.suppressAutoPlay = true
                 cast.stop()
                 onBack()
                 break
@@ -286,7 +255,7 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
         positions.save(id, player.currentPosition, d, item?.name, item?.logo, item?.group)
         item?.let { com.sc.player.data.WatchNext.update(ctx, it, player.currentPosition, d) }
     }
-    DisposableEffect(Unit) { onDispose { saveNow(); player.release() } }
+    DisposableEffect(Unit) { onDispose { saveNow() } } // المشغّل مشترك: التصغير يكمل نفس البث
     LaunchedEffect(player) {
         while (true) {
             delay(500)
@@ -446,11 +415,18 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
         position = 0L
         duration = 0L
         isVod = false
-        val item = MediaItem.Builder().setUri(channel.url).setMediaId(channel.url).build()
-        val resume = positions.resumeAt(channel.url)
-        if (resume != null) player.setMediaItem(item, resume) else player.setMediaItem(item)
-        player.prepare()
-        player.playWhenReady = true
+        if (com.sc.player.data.SharedPlayer.isLoaded(channel.url) && !cast.active) {
+            // جايين من المعاينة: نفس البث شغّال، نكبر الشاشة بس من غير إعادة تحميل
+            buffering = player.playbackState == Player.STATE_BUFFERING
+            player.playWhenReady = true
+        } else {
+            val item = MediaItem.Builder().setUri(channel.url).setMediaId(channel.url).build()
+            val resume = positions.resumeAt(channel.url)
+            com.sc.player.data.SharedPlayer.loadedUrl = channel.url
+            if (resume != null) player.setMediaItem(item, resume) else player.setMediaItem(item)
+            player.prepare()
+            player.playWhenReady = true
+        }
         if (cast.active) {
             player.playWhenReady = false
             cast.load(channel)
@@ -466,16 +442,16 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
     DisposableEffect(Unit) {
         val activity = ctx.findActivity()
         val window = activity?.window
-        val oldOrientation = activity?.requestedOrientation
         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         com.sc.player.ui.ScreenOn.acquire(window)
         val bars = window?.let { WindowCompat.getInsetsController(it, view) }
         bars?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         bars?.hide(WindowInsetsCompat.Type.systemBars())
         onDispose {
-            bars?.show(WindowInsetsCompat.Type.systemBars())
+            // ما نظهرش الأشرطة ولا نغيّر الاتجاه عند التصغير: تغيير حجم النافذة
+            // هو اللي كان بيجمّد الفيديو ثانية. التطبيق ملء الشاشة دائمًا.
+            com.sc.player.data.SharedPlayer.handoff = false
             com.sc.player.ui.ScreenOn.release(window)
-            activity?.requestedOrientation = oldOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }
 
@@ -507,6 +483,7 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
         position = 0L
         duration = 0L
         isVod = false
+        com.sc.player.data.SharedPlayer.loadedUrl = u
         player.setMediaItem(MediaItem.Builder().setUri(u).setMediaId(u).build())
         player.prepare()
         player.playWhenReady = true
@@ -517,6 +494,7 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
         attempt = 0
         error = null
         buffering = true
+        com.sc.player.data.SharedPlayer.loadedUrl = channel.url
         player.setMediaItem(MediaItem.Builder().setUri(channel.url).setMediaId(channel.url).build())
         player.prepare()
         player.playWhenReady = true
@@ -644,7 +622,7 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
                 else -> fit
             }
             AndroidView(
-                factory = { c -> android.view.TextureView(c).also { player.setVideoTextureView(it) } },
+                factory = { c -> com.sc.player.data.SharedPlayer.textureView(c) },
                 // حجم الـ View ثابت (Fit)، والتكبير/التمديد بيتم بـ scale على الـ GPU: من غير ما الصورة تتعاد ولا تقف
                 modifier = Modifier.requiredSize(fit.first, fit.second).graphicsLayer {
                     scaleX = if (fit.first.value > 0f) w / fit.first else 1f

@@ -1,6 +1,7 @@
 package com.sc.player.ui.theme
 
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -71,10 +72,18 @@ val GlassBorder = Color(0x26FFFFFF)
 val Blue: Color get() = ThemeState.current.glow
 val BrandBrush: Brush get() = Brush.linearGradient(listOf(ThemeState.current.grad1, ThemeState.current.grad2))
 
+/** من غير نقطة/موجة لمس سودا على الشاشة. */
+private object NoIndication : androidx.compose.foundation.Indication {
+    @Composable
+    override fun rememberUpdatedInstance(
+        interactionSource: androidx.compose.foundation.interaction.InteractionSource,
+    ): Modifier = Modifier
+}
+
 @Composable
 fun SCPlayerTheme(content: @Composable () -> Unit) {
     val rtl = LocalConfiguration.current.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL
-    CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+    CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr, LocalIndication provides NoIndication) {
         MaterialTheme(
             colorScheme = darkColorScheme(
                 primary = Violet,

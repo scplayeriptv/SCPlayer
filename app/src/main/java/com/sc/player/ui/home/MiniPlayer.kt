@@ -1,6 +1,5 @@
 package com.sc.player.ui.home
 
-import android.view.SurfaceView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,6 +34,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.sc.player.ui.theme.Cyan
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * مشغّل معاينة صغير جوه قائمة Live: بيشغّل القناة المحددة بعد نص ثانية تقريبًا من آخر تغيير،
@@ -44,6 +44,7 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun MiniPlayer(url: String?, modifier: Modifier = Modifier, onTap: () -> Unit) {
     val ctx = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     // المعاينة شغّالة: الشاشة متقفلش لوحدها
     DisposableEffect(url != null) {
         if (url == null) return@DisposableEffect onDispose { }
@@ -58,22 +59,7 @@ internal fun MiniPlayer(url: String?, modifier: Modifier = Modifier, onTap: () -
     var failed by remember { mutableStateOf(false) }
     val triedHls = remember { booleanArrayOf(false) }
     val retries = remember { intArrayOf(0) }
-    val player = remember {
-        val http = DefaultHttpDataSource.Factory()
-            .setUserAgent("SCPlayer/0.1 (Android)")
-            .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(10_000)
-            .setReadTimeoutMs(15_000)
-        ExoPlayer.Builder(ctx)
-            .setLoadControl(
-                androidx.media3.exoplayer.DefaultLoadControl.Builder()
-                    .setBufferDurationsMs(3_000, 12_000, 500, 1_500)
-                    .setPrioritizeTimeOverSizeThresholds(true)
-                    .build(),
-            )
-            .setMediaSourceFactory(DefaultMediaSourceFactory(ctx, com.sc.player.ui.player.fastExtractors()).setDataSourceFactory(http))
-            .build()
-    }
+    val player = remember { com.sc.player.data.SharedPlayer.get(ctx) }
     DisposableEffect(player) {
         val l = object : Player.Listener {
             override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -94,12 +80,12 @@ internal fun MiniPlayer(url: String?, modifier: Modifier = Modifier, onTap: () -
                 if (unknownFormat && !triedHls[0] && uri != null) {
                     // نفس أسلوب المشغّل الكامل: ملف بدون امتداد واضح → جرّب كـ HLS
                     triedHls[0] = true
-                    player.setMediaItem(MediaItem.Builder().setUri(uri).setMimeType(MimeTypes.APPLICATION_M3U8).build())
+                    player.setMediaItem(MediaItem.Builder().setUri(uri).setMediaId(uri.toString()).setMimeType(MimeTypes.APPLICATION_M3U8).build())
                     player.prepare()
                     player.playWhenReady = true
                 } else if (retries[0] < 2 && uri != null) {
                     retries[0]++
-                    player.setMediaItem(MediaItem.fromUri(uri))
+                    player.setMediaItem(MediaItem.Builder().setUri(uri).setMediaId(uri.toString()).build())
                     player.prepare()
                     player.playWhenReady = true
                 } else {
@@ -111,7 +97,9 @@ internal fun MiniPlayer(url: String?, modifier: Modifier = Modifier, onTap: () -
         player.addListener(l)
         onDispose {
             player.removeListener(l)
-            player.release()
+            // التكبير لملء الشاشة: نفس البث يكمل من غير ما يقف.
+            // الخروج من المعاينة لأي حتة تانية: نوقف الصوت.
+            if (!com.sc.player.data.SharedPlayer.handoff) com.sc.player.data.SharedPlayer.stop()
         }
     }
     LaunchedEffect(url) {
@@ -119,11 +107,20 @@ internal fun MiniPlayer(url: String?, modifier: Modifier = Modifier, onTap: () -
         triedHls[0] = false
         retries[0] = 0
         if (url == null) {
-            player.stop()
+            com.sc.player.data.SharedPlayer.stop()
+            return@LaunchedEffect
+        }
+        // راجعين من ملء الشاشة لنفس القناة: البث شغّال أصلًا، نكمل فورًا
+        // من غير setMediaItem/prepare فمفيش تجميد ولا إعادة تحميل.
+        if (com.sc.player.data.SharedPlayer.isLoaded(url)) {
+            buffering = player.playbackState == Player.STATE_BUFFERING
+            if (!com.sc.player.data.SharedPlayer.suppressAutoPlay) player.playWhenReady = true
+            com.sc.player.data.SharedPlayer.suppressAutoPlay = false
             return@LaunchedEffect
         }
         delay(600)
-        player.setMediaItem(MediaItem.fromUri(url))
+        com.sc.player.data.SharedPlayer.loadedUrl = url
+        player.setMediaItem(MediaItem.Builder().setUri(url).setMediaId(url).build())
         player.prepare()
         player.playWhenReady = true
     }
@@ -131,14 +128,14 @@ internal fun MiniPlayer(url: String?, modifier: Modifier = Modifier, onTap: () -
     LifecycleEventEffect(Lifecycle.Event.ON_START) { if (url != null && !failed) player.play() }
 
     BoxWithConstraints(
-        modifier.background(Color.Black).clickable(onClick = onTap),
+        modifier.background(Color.Black).clickable { com.sc.player.data.SharedPlayer.handoff = true; onTap(); scope.launch { delay(800); com.sc.player.data.SharedPlayer.handoff = false } },
         contentAlignment = Alignment.Center,
     ) {
         val boxRatio = maxWidth / maxHeight
         val w = if (boxRatio > ratio) maxHeight * ratio else maxWidth
         val h = if (boxRatio > ratio) maxHeight else maxWidth / ratio
         AndroidView(
-            factory = { c -> SurfaceView(c).also { player.setVideoSurfaceView(it) } },
+            factory = { c -> com.sc.player.data.SharedPlayer.textureView(c) },
             modifier = Modifier.size(w, h),
         )
         if (buffering) CircularProgressIndicator(color = Cyan, modifier = Modifier.size(28.dp))
