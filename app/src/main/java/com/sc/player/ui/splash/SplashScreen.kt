@@ -46,7 +46,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
 
-private const val SPLASH_MS = 1700L
+private const val SPLASH_MS = 2300L
 private val Gold = Color(0xFFD4AF37)
 private val GoldLight = Color(0xFFF3D27A)
 private val GoldDeep = Color(0xFF9A7418)
@@ -68,21 +68,21 @@ fun SplashScreen(onFinish: () -> Unit) {
     val tagline = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
-        launch { form.animateTo(1f, tween(1150, easing = FastOutSlowInEasing)) }
+        launch { form.animateTo(1f, tween(1500, easing = FastOutSlowInEasing)) }
         launch {
             // نبضتين توهّج من قلب اللوجو أثناء التكوّن
-            glow.animateTo(1f, tween(1700, easing = LinearEasing))
+            glow.animateTo(1f, tween(2300, easing = LinearEasing))
         }
         launch {
-            delay(750)
+            delay(1050)
             shine.animateTo(1f, tween(600, easing = LinearEasing))
         }
         launch {
-            delay(600)
+            delay(950)
             word.animateTo(1f, tween(500, easing = FastOutSlowInEasing))
         }
         launch {
-            delay(1000)
+            delay(1450)
             tagline.animateTo(1f, tween(400))
         }
         delay(SPLASH_MS)
@@ -115,11 +115,11 @@ fun SplashScreen(onFinish: () -> Unit) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 Modifier
-                    .size(176.dp)
+                    .size(228.dp)
                     .graphicsLayer {
                         // الختم يستقر من دوران بسيط وهو بيتكوّن
                         rotationZ = -10f * (1f - form.value)
-                        val s = 0.86f + 0.14f * form.value
+                        val s = 0.52f + 0.53f * form.value
                         scaleX = s
                         scaleY = s
                     }
@@ -199,7 +199,7 @@ fun SplashScreen(onFinish: () -> Unit) {
                             useCenter = false,
                             topLeft = ringTopLeft,
                             size = ringSize,
-                            style = Stroke(width = 4.5f, cap = StrokeCap.Round),
+                            style = Stroke(width = 7f, cap = StrokeCap.Round),
                         )
                         // حلقة داخلية أرفع بتلف عكسها وتكتمل بعدها
                         val inner = ((f - 0.25f) / 0.75f).coerceIn(0f, 1f)
@@ -227,7 +227,7 @@ fun SplashScreen(onFinish: () -> Unit) {
                         }
                     },
                 contentAlignment = Alignment.Center,
-            ) { SCLogo(176.dp) }
+            ) { SCLogo(228.dp) }
             Spacer(Modifier.height(26.dp))
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Row(
@@ -244,7 +244,7 @@ fun SplashScreen(onFinish: () -> Unit) {
                             Text(
                                 ch.toString(),
                                 color = androidx.compose.ui.graphics.lerp(GoldLight, GoldDeep, i / 8f),
-                                fontSize = 52.sp,
+                                fontSize = 58.sp,
                                 fontWeight = FontWeight.ExtraBold,
                             )
                         }

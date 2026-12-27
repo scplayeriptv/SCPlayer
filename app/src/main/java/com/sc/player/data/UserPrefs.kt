@@ -122,10 +122,10 @@ class UserPrefs(context: Context) {
 
     // ---- إعادة تحميل تلقائية مرة واحدة لو بوسترات القائمة المحفوظة ناقصة ----
     fun posterRefreshDone(playlistId: String): Boolean =
-        sp.getBoolean("poster_refresh_v2_$playlistId", false)
+        sp.getBoolean("poster_refresh_v3_$playlistId", false)
 
     fun markPosterRefreshDone(playlistId: String) {
-        sp.edit().putBoolean("poster_refresh_v2_$playlistId", true).apply()
+        sp.edit().putBoolean("poster_refresh_v3_$playlistId", true).apply()
     }
 
     // ---- نتيجة اختبار القنوات ----

@@ -145,10 +145,13 @@ fun HomeScreen(
             prefs.markPosterRefreshDone(playlistId)
             return@LaunchedEffect
         }
-        prefs.markPosterRefreshDone(playlistId)
+        // العلم يتحط بعد النجاح بس، عشان لو إعادة التحميل فشلت تتعاد المرة الجاية
         if (repo.refresh(playlistId, fast = true).isSuccess) {
             reloadKey++
-            if (repo.isSeriesPending(playlistId) && repo.refreshSeries(playlistId).isSuccess) reloadKey++
+            if (repo.isSeriesPending(playlistId)) {
+                if (repo.refreshSeries(playlistId).isSuccess) reloadKey++
+            }
+            prefs.markPosterRefreshDone(playlistId)
         }
     }
 

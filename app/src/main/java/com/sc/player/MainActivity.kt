@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
     /** تحميل صور أسرع: كاش ذاكرة + قرص كبير، تجاهل no-cache بتاع سيرفرات الصور، اتصالات متوازية، وظهور بنعومة. */
     private fun installImageLoader() {
         val client = okhttp3.OkHttpClient.Builder()
+            .dns(com.sc.player.data.DohDns)
             // سيرفرات صور كتير (بوسترات Xtream/TMDB) بترفض UA الافتراضي بتاع okhttp بـ 403،
             // فبنبعت UA مشغّل معروف، ولو اترفض نعيد مرة بـ UA تاني قبل ما نستسلم للـ placeholder.
             .addInterceptor { chain ->

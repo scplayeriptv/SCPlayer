@@ -125,11 +125,11 @@ internal fun PosterCard(
         // لو حقل الصورة فاضي في القائمة أو تحميله فشل، نجيب البوستر من
         // get_vod_info/get_series_info للكارت الظاهر بس (كاش + حد تزامن).
         var fetchedPoster by remember(ch.url) {
-            mutableStateOf(com.sc.player.data.PosterFetcher.cached(ch.url))
+            mutableStateOf(com.sc.player.data.PosterFetcher.cached(ctx, ch.url))
         }
         var needFetch by remember(ch.url) { mutableStateOf(ch.logo.isNullOrBlank()) }
         androidx.compose.runtime.LaunchedEffect(ch.url, needFetch) {
-            if (needFetch && fetchedPoster == null && !com.sc.player.data.PosterFetcher.tried(ch.url)) {
+            if (needFetch && fetchedPoster == null) {
                 fetchedPoster = com.sc.player.data.PosterFetcher.fetch(ctx, ch)
             }
         }

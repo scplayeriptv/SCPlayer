@@ -80,3 +80,5 @@
 -keepattributes Signature, InnerClasses, EnclosingMethod, *Annotation*
 -keepattributes SourceFile, LineNumberTable
 -renamesourcefileattribute SourceFile
+
+-keep class okhttp3.dnsoverhttps.** { *; }

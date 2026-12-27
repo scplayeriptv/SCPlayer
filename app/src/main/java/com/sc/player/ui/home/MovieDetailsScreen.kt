@@ -114,6 +114,7 @@ fun MovieDetailsScreen(
                 }
                 val diag = listOfNotNull(
                     host ?: stringResource(R.string.det_poster_none),
+                    com.sc.player.data.PosterDiag.forItem(ch.url).takeIf { it.isNotBlank() },
                     com.sc.player.data.PosterDiag.lastError.takeIf { it.isNotBlank() },
                 ).joinToString(" · ")
                 androidx.compose.material3.Text(
