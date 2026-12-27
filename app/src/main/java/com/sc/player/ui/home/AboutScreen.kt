@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,9 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -61,44 +58,28 @@ fun AboutScreen() {
     BoxWithConstraints(
         Modifier.fillMaxSize().background(
             Brush.verticalGradient(listOf(Color(0xFF14110A), Color(0xFF0B0B0F), Color(0xFF050506))),
-        ),
+        ).padding(horizontal = 18.dp, vertical = 12.dp),
     ) {
         val wide = maxWidth > maxHeight
-        Column(
-            Modifier.fillMaxSize()
-                .then(if (maxHeight < 560.dp) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        ) {
-            // الختم كامل: مساحة كافية فوقه وتحته، من غير قص دائري
-            SCLogo(if (wide) 84.dp else 104.dp)
-            Text(
-                "SC Player", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 40.sp,
-                style = TextStyle(brush = BrandBrush), maxLines = 1,
-            )
-            Text(
-                stringResource(R.string.tagline), color = TextMuted, fontSize = 15.sp, lineHeight = 20.sp,
-                textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 520.dp),
-            )
-            // الكارت المركزي
-            val shape = RoundedCornerShape(20.dp)
+        val compact = maxHeight < 480.dp
+        val shape = RoundedCornerShape(20.dp)
+        val infoCard: @Composable (Modifier) -> Unit = { mod ->
             Column(
-                Modifier.widthIn(max = 620.dp).fillMaxWidth().clip(shape)
-                    .background(Color(0xFF17130C))
+                mod.clip(shape).background(Color(0xFF17130C))
                     .border(1.dp, AboutGold.copy(alpha = 0.45f), shape)
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
                     stringResource(R.string.about_body),
-                    color = TextMuted, fontSize = 14.sp, lineHeight = 21.sp,
+                    color = TextMuted, fontSize = if (compact) 12.sp else 14.sp,
+                    lineHeight = if (compact) 17.sp else 21.sp,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                    maxLines = if (compact) 2 else 4, overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(2.dp))
-                AboutRow(stringResource(R.string.about_version, "").trim().trimEnd(':'), version.ifBlank { "—" })
-                AboutRow(stringResource(R.string.about_developer), "SC Player")
-                AboutRow(stringResource(R.string.about_contact), EMAIL) {
+                AboutRow(stringResource(R.string.about_version, "").trim().trimEnd(':'), version.ifBlank { "—" }, compact)
+                AboutRow(stringResource(R.string.about_developer), "SC Player", compact)
+                AboutRow(stringResource(R.string.about_contact), EMAIL, compact) {
                     runCatching {
                         ctx.startActivity(
                             Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$EMAIL"))
@@ -106,7 +87,7 @@ fun AboutScreen() {
                         )
                     }
                 }
-                AboutRow("سياسة الخصوصية", "Privacy Policy") {
+                AboutRow("سياسة الخصوصية", "Privacy Policy", compact) {
                     runCatching {
                         ctx.startActivity(
                             Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))
@@ -115,15 +96,64 @@ fun AboutScreen() {
                     }
                 }
             }
-            DeviceCodesCard(Modifier.widthIn(max = 620.dp).fillMaxWidth())
+        }
+        if (wide) {
+            // Landscape: كل المحتوى في شاشة واحدة من غير scroll
+            Row(
+                Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    Modifier.weight(0.85f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+                ) {
+                    SCLogo(if (compact) 110.dp else 140.dp)
+                    Text(
+                        "SC Player", fontSize = if (compact) 30.sp else 36.sp,
+                        fontWeight = FontWeight.ExtraBold, lineHeight = 40.sp,
+                        style = TextStyle(brush = BrandBrush), maxLines = 1,
+                    )
+                    Text(
+                        stringResource(R.string.tagline), color = TextMuted,
+                        fontSize = 14.sp, lineHeight = 19.sp, textAlign = TextAlign.Center,
+                    )
+                }
+                Column(
+                    Modifier.weight(1.15f),
+                    verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+                ) {
+                    infoCard(Modifier.fillMaxWidth())
+                    DeviceCodesCard(Modifier.fillMaxWidth())
+                }
+            }
+        } else {
+            Column(
+                Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+            ) {
+                SCLogo(96.dp)
+                Text(
+                    "SC Player", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 38.sp,
+                    style = TextStyle(brush = BrandBrush), maxLines = 1,
+                )
+                Text(
+                    stringResource(R.string.tagline), color = TextMuted, fontSize = 14.sp, lineHeight = 19.sp,
+                    textAlign = TextAlign.Center,
+                )
+                infoCard(Modifier.fillMaxWidth())
+                DeviceCodesCard(Modifier.fillMaxWidth())
+            }
         }
     }
 }
 
 @Composable
-private fun AboutRow(label: String, value: String, onClick: (() -> Unit)? = null) {
+private fun AboutRow(label: String, value: String, compact: Boolean = false, onClick: (() -> Unit)? = null) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp))
+        Modifier.fillMaxWidth().heightIn(min = if (compact) 38.dp else 44.dp).clip(RoundedCornerShape(12.dp))
             .background(Color.White.copy(alpha = 0.06f))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 14.dp, vertical = 8.dp),

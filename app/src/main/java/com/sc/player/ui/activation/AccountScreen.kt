@@ -220,7 +220,17 @@ fun AccountCard(playlistId: String, modifier: Modifier = Modifier, fillHeight: B
 /** صف واحد: عنوان فوق وقيمة كاملة تحته + نسخ، من غير قص ولا تداخل. */
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text, color = Gold, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 20.sp, maxLines = 1)
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+            .background(Gold.copy(alpha = 0.14f))
+            .border(1.dp, Gold.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(Modifier.width(4.dp).height(18.dp).clip(RoundedCornerShape(2.dp)).background(Gold))
+        Text(text, color = Gold, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 21.sp, maxLines = 1)
+    }
 }
 
 @Composable

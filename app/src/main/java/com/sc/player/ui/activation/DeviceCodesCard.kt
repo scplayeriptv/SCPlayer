@@ -50,8 +50,8 @@ fun DeviceCodesCard(modifier: Modifier = Modifier) {
         modifier.fillMaxWidth().clip(shape)
             .background(Color(0xFF17130C))
             .border(1.dp, Gold.copy(alpha = 0.45f), shape)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             "بيانات الجهاز",
@@ -67,7 +67,7 @@ fun DeviceCodesCard(modifier: Modifier = Modifier) {
 @Composable
 private fun CodeRow(label: String, value: String, onCopy: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp))
+        Modifier.fillMaxWidth().heightIn(min = 46.dp).clip(RoundedCornerShape(12.dp))
             .background(Color.White.copy(alpha = 0.07f))
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

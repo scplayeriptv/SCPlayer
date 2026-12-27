@@ -1,6 +1,7 @@
 package com.sc.player.ui.activation
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,6 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -62,28 +65,33 @@ fun ActivationQr(size: Dp = 92.dp, modifier: Modifier = Modifier) {
                 )
             }
         } else {
+            // مكان محجوز بشكل QR احترافي: إطار دهبي ونمط مربعات مرسوم
             Box(
                 Modifier.size(size).clip(shape)
-                    .background(QrGold.copy(alpha = 0.08f))
-                    .border(1.dp, QrGold.copy(alpha = 0.55f), shape)
-                    .padding(8.dp),
+                    .background(Color(0xFF100D07))
+                    .border(1.5.dp, QrGold.copy(alpha = 0.8f), shape)
+                    .padding(10.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    Text("▦", color = QrGold, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                    Text(
-                        "QR موقع التفعيل",
-                        color = QrGold, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
-                        textAlign = TextAlign.Center, maxLines = 2,
-                    )
+                Canvas(Modifier.fillMaxSize()) {
+                    val n = 9
+                    val cell = this.size.width / n
+                    val gold = QrGold.copy(alpha = 0.85f)
+                    val faint = QrGold.copy(alpha = 0.28f)
+                    for (y in 0 until n) for (x in 0 until n) {
+                        val corner = (x < 3 && y < 3) || (x >= n - 3 && y < 3) || (x < 3 && y >= n - 3)
+                        val on = corner || ((x * 7 + y * 13 + x * y) % 3 == 0)
+                        if (on) drawRect(
+                            if (corner) gold else faint,
+                            topLeft = Offset(x * cell + 1f, y * cell + 1f),
+                            size = Size(cell - 2f, cell - 2f),
+                        )
+                    }
                 }
             }
         }
         Text(
-            if (url.isBlank()) "موقع التفعيل قريبًا"
+            if (url.isBlank()) "QR موقع التفعيل — قريبًا"
             else url.removePrefix("https://").removePrefix("http://").trimEnd('/'),
             color = if (url.isBlank()) TextMuted else QrGold,
             fontSize = 11.sp, fontWeight = FontWeight.Bold,
