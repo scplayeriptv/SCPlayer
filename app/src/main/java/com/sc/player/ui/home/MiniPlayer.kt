@@ -122,13 +122,22 @@ internal fun MiniPlayer(url: String?, modifier: Modifier = Modifier, onTap: () -
         com.sc.player.data.SharedPlayer.loadedUrl = url
         player.setMediaItem(MediaItem.Builder().setUri(url).setMediaId(url).build())
         player.prepare()
-        player.playWhenReady = true
+        // بث اتوقف قصدًا (قفل PiP/مؤقّت نوم): المعاينة ما ترجعش تشغّله لوحدها.
+        val suppressed = com.sc.player.data.SharedPlayer.suppressAutoPlay &&
+            com.sc.player.data.SharedPlayer.suppressUrl == url
+        player.playWhenReady = !suppressed
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { if (url != null && !failed) player.play() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        val suppressed = com.sc.player.data.SharedPlayer.suppressAutoPlay &&
+            com.sc.player.data.SharedPlayer.suppressUrl == url
+        if (url != null && !failed && !suppressed &&
+            player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED
+        ) player.play()
+    }
 
     BoxWithConstraints(
-        modifier.background(Color.Black).clickable { com.sc.player.data.SharedPlayer.handoff = true; onTap(); scope.launch { delay(800); com.sc.player.data.SharedPlayer.handoff = false } },
+        modifier.background(Color.Black).clickable { com.sc.player.data.SharedPlayer.suppressAutoPlay = false; com.sc.player.data.SharedPlayer.suppressUrl = null; com.sc.player.data.SharedPlayer.handoff = true; onTap(); scope.launch { delay(800); com.sc.player.data.SharedPlayer.handoff = false } },
         contentAlignment = Alignment.Center,
     ) {
         val boxRatio = maxWidth / maxHeight

@@ -85,7 +85,7 @@ fun AccountCard(playlistId: String, modifier: Modifier = Modifier, fillHeight: B
     val ctx = LocalContext.current
     LaunchedEffect(Unit) { Activation.check(ctx) }
     val mac = remember { Activation.mac(ctx) }
-    val pin = remember { Activation.deviceKey(ctx) }
+    val pin = remember { Activation.pin(ctx) }
     // تاريخ الانتهاء الفعلي: من السيرفر، أو بداية التجربة + 7 أيام (مش «—» أبدًا)
     val expiresAt = Activation.effectiveExpiresAt(ctx)
     val daysLeft = Activation.effectiveDaysLeft(ctx)

@@ -103,7 +103,7 @@ fun WelcomeScreen(
     manualUpdate?.let { UpdateDialog(it, onDismiss = { manualUpdate = null }) }
     LaunchedEffect(Unit) { Activation.check(ctx) }
     val mac = remember { Activation.mac(ctx) }
-    val pin = remember { Activation.deviceKey(ctx) }
+    val pin = remember { Activation.pin(ctx) }
     val daysLeft = Activation.effectiveDaysLeft(ctx)
     val trialButton = when {
         Activation.state == Activation.State.ACTIVE -> "Subscription Active — Add Your Playlist"

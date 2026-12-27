@@ -42,7 +42,7 @@ private val Charcoal = Color(0xFF0B0B0F)
 fun LockScreen(onRetry: () -> Unit) {
     val ctx = LocalContext.current
     val mac = remember { Activation.mac(ctx) }
-    val key = remember { Activation.deviceKey(ctx) }
+    val key = remember { Activation.pin(ctx) }
     val blocked = Activation.state == Activation.State.BLOCKED
 
     Box(

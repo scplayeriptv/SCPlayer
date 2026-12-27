@@ -44,7 +44,7 @@ private val Gold = Color(0xFFFFD36B)
 fun DeviceCodesCard(modifier: Modifier = Modifier, compact: Boolean = false) {
     val ctx = LocalContext.current
     val mac = remember { Activation.mac(ctx) }
-    val pin = remember { Activation.deviceKey(ctx) }
+    val pin = remember { Activation.pin(ctx) }
     val shape = RoundedCornerShape(18.dp)
     Column(
         modifier.fillMaxWidth().clip(shape)

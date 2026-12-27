@@ -20,6 +20,9 @@ import com.sc.player.ui.AppNav
 import com.sc.player.ui.theme.SCPlayerTheme
 
 class MainActivity : ComponentActivity() {
+    /** كنا في PiP ولسه ما رجعناش ملء الشاشة. */
+    private var wasInPip = false
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.wrap(newBase))
     }
@@ -122,7 +125,28 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        wasInPip = false
         hideSystemBars()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // لسه في PiP: النافذة الصغيرة شغالة، ما نوقفش حاجة.
+        if (isInPictureInPictureMode) return
+        val pipClosed = wasInPip
+        wasInPip = false
+        if (pipClosed) {
+            // المستخدم قفل نافذة PiP: التشغيل والصوت يقفوا نهائيًا،
+            // وما يرجعوش لوحدهم لما يفتح التطبيق تاني.
+            com.sc.player.data.SharedPlayer.suppressAutoPlay = true
+            com.sc.player.data.SharedPlayer.stop()
+            com.sc.player.service.PlaybackService.stop(this)
+        } else if (!com.sc.player.data.UserPrefs(this).backgroundPlay()) {
+            // خرج من التطبيق من غير ما يفعّل التشغيل في الخلفية بنفسه:
+            // الصوت يقف وما يفضلش شغال وراه.
+            com.sc.player.data.SharedPlayer.pauseOnly()
+            com.sc.player.service.PlaybackService.stop(this)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -146,5 +170,6 @@ class MainActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         PipState.inPip.value = isInPictureInPictureMode
+        if (isInPictureInPictureMode) wasInPip = true
     }
 }

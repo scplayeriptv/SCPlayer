@@ -22,6 +22,14 @@ object PlaybackBridge {
 class PlaybackService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /** المستخدم مسح التطبيق من الشاشات الأخيرة: الصوت يقف وما يكملش في الخلفية. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        PlaybackBridge.stop?.invoke()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             PlaybackBridge.stop?.invoke()

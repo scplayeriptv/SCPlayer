@@ -165,11 +165,6 @@ class UserPrefs(context: Context) {
 
     // ---- التشغيل ----
     // التشغيل التلقائي لآخر قناة ملغي نهائيًا بطلب مصطفى، حتى لو كان مفعّل قبل كده
-    fun autoPlay(): Boolean = false
-
-    fun setAutoPlay(v: Boolean) {
-        sp.edit().putBoolean("auto_play", false).apply()
-    }
 
     fun hardwareDecoding(): Boolean = sp.getBoolean("hw_decoding", true)
 
@@ -190,10 +185,11 @@ class UserPrefs(context: Context) {
         sp.edit().putBoolean("pip", v).apply()
     }
 
-    fun backgroundPlay(): Boolean = sp.getBoolean("bg_play", true)
+    /** التشغيل في الخلفية مقفول افتراضيًا، وبيشتغل بس لو المستخدم فعّله بنفسه من الإعدادات. */
+    fun backgroundPlay(): Boolean = sp.getBoolean("bg_play_explicit", false)
 
     fun setBackgroundPlay(v: Boolean) {
-        sp.edit().putBoolean("bg_play", v).apply()
+        sp.edit().putBoolean("bg_play_explicit", v).apply()
     }
 
     fun onboarded(): Boolean = sp.getBoolean("onboarded", false)
@@ -250,7 +246,7 @@ class UserPrefs(context: Context) {
     }
 
     fun restoreDefaults() {
-        sp.edit().remove("auto_reconnect").remove("buffer_mode").remove("show_stats").remove("auto_play").remove("hw_decoding").remove("bg_play").remove("pip").remove("aspect").remove("intro_skip").remove("player_engine").apply()
+        sp.edit().remove("auto_reconnect").remove("buffer_mode").remove("show_stats").remove("auto_play").remove("hw_decoding").remove("bg_play").remove("bg_play_explicit").remove("pip").remove("aspect").remove("intro_skip").remove("player_engine").apply()
     }
 
     private fun hash(pin: String): String =
@@ -275,10 +271,6 @@ object ParentalSession {
 }
 
 /** بيشتغل التشغيل التلقائي مرة واحدة بس في كل تشغيل للتطبيق. */
-object AutoPlaySession {
-    @Volatile
-    var handled = false
-}
 
 /** بروفايل مشاهدة. الاسم الفاضي = الاسم الافتراضي (بيتترجم في الواجهة). */
 data class Profile(val id: String, val name: String, val kids: Boolean, val avatar: Int)

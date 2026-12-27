@@ -911,49 +911,7 @@ private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
-@Composable
-private fun SectionItem(s: Section, selected: Boolean, accent: Color, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(16.dp)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .onFocusChanged { focused = it.isFocused }
-            .clip(shape)
-            .background(if (selected) BrandBrush else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
-            .border(if (focused) 2.dp else 0.dp, if (focused) Cyan else Color.Transparent, shape)
-            .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(s.icon, null, tint = if (selected) Ink else accent, modifier = Modifier.size(21.dp))
-        Text(
-            stringResource(s.titleRes),
-            color = if (selected) Ink else TextMain,
-            fontSize = 15.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-        )
-    }
-}
 
-@Composable
-private fun SectionChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
-    Text(
-        text,
-        color = if (selected) Ink else TextMain,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.SemiBold,
-        maxLines = 1,
-        modifier = Modifier
-            .clip(shape)
-            .background(if (selected) BrandBrush else Brush.linearGradient(listOf(Glass, Glass)))
-            .border(1.dp, if (selected) Color.Transparent else GlassBorder, shape)
-            .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
-    )
-}
 
 @Composable
 private fun InfoRow(title: String, value: String) {

@@ -97,9 +97,6 @@ private enum class TileStyle { Hero, Card, Action, Mini }
 private val Purple = Color(0xFF8B5CF6) to Color(0xFF4C1D95)
 private val Blue = Color(0xFF3B82F6) to Color(0xFF1E3A8A)
 private val Orange = Color(0xFFF97316) to Color(0xFFB45309)
-private val Green = Color(0xFF22C55E) to Color(0xFF166534)
-private val Teal = Color(0xFF14B8A6) to Color(0xFF115E59)
-private val Pink = Color(0xFFEC4899) to Color(0xFF9D174D)
 private val Slate = Color(0xFF64748B) to Color(0xFF1E293B)
 private val Red = Color(0xFFEF4444) to Color(0xFF7F1D1D)
 
@@ -378,35 +375,6 @@ private fun PhysicalLeft(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxWidth(), contentAlignment = if (rtl) Alignment.CenterEnd else Alignment.CenterStart) { content() }
 }
 
-@Composable
-private fun DockButton(icon: ImageVector, desc: String, tint: Color, spinning: Boolean = false, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val scale by animateFloatAsState(if (focused) 1.15f else 1f, label = "dock")
-    val spin = androidx.compose.animation.core.rememberInfiniteTransition(label = "spin")
-    val angle by spin.animateFloat(
-        0f, 360f,
-        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing)),
-        label = "angle",
-    )
-    Box(
-        Modifier
-            .size(44.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(CircleShape)
-            .background(Brush.verticalGradient(listOf(tint.copy(alpha = 0.30f), tint.copy(alpha = 0.10f))))
-            .border(if (focused) 2.dp else 1.dp, if (focused) Color.White else tint.copy(alpha = 0.55f), CircleShape)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            icon,
-            contentDescription = desc,
-            tint = Color.White,
-            modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = if (spinning) angle else 0f },
-        )
-    }
-}
 
 /** لوحة سينمائية: خلفية متحركة بكرات ضوء، أيقونة عملاقة شفافة، عدّاد، وميل 3D مع اللمس. */
 @Composable

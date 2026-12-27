@@ -313,7 +313,3 @@ internal fun ScreenTitle(text: String, subtitle: String? = null) {
     }
 }
 
-@Composable
-internal fun Spacer8() {
-    Box(Modifier.height(8.dp))
-}

@@ -34,6 +34,9 @@ object SharedPlayer {
     /** مؤقّت النوم قفل المشغّل: المعاينة ما ترجعش تشغّل لوحدها. */
     @Volatile var suppressAutoPlay: Boolean = false
 
+    /** رابط آخر بث اتوقف قصدًا (قفل PiP مثلًا): المعاينة ما ترجعش تشغّله لوحدها. */
+    @Volatile var suppressUrl: String? = null
+
     fun get(ctx: Context): ExoPlayer {
         instance?.let { return it }
         val app = ctx.applicationContext
@@ -95,8 +98,22 @@ object SharedPlayer {
             p.playbackState != Player.STATE_ENDED
     }
 
+    /** إيقاف مؤقت بس (الخروج من التطبيق): الصوت يقف والبث يفضل جاهز للرجوع. */
+    fun pauseOnly() {
+        instance?.let {
+            it.playWhenReady = false
+            it.pause()
+        }
+    }
+
+    /** إيقاف نهائي: الصوت يقف فورًا وما يكملش في الخلفية. */
     fun stop() {
-        instance?.stop()
+        suppressUrl = loadedUrl
+        instance?.let {
+            it.playWhenReady = false
+            it.pause()
+            it.stop()
+        }
         loadedUrl = null
     }
 }

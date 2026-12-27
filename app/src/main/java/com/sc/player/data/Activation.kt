@@ -72,7 +72,10 @@ object Activation {
     fun mac(ctx: Context): String = Premium.deviceCode(ctx)
 
     // التفعيل بالـ MAC Device + PIN Device فقط (طلب مصطفى 2026-12-27).
-    /** Device Key ثابت للجهاز، بيتولد مرة ويتحفظ. العميل يبعته مع الـ MAC. */
+    /**
+     * Device Key سري ثابت للجهاز، بيتولد مرة ويتحفظ، وبيتبعت للسيرفر بس
+     * (مش بيظهر للعميل). الـ PIN اللي العميل بيبعته مع الـ MAC هو pin() تحت.
+     */
     fun deviceKey(ctx: Context): String {
         val sp = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         sp.getString("device_key", null)?.let { return it }
@@ -80,6 +83,22 @@ object Activation {
             .chunked(4).joinToString("-")
         sp.edit().putString("device_key", key).apply()
         return key
+    }
+
+    /**
+     * PIN Device: 6 أرقام بس (طلب مصطفى 2026-12-27)، ثابت للجهاز.
+     * مشتق من الـ Device Key السري بـ SHA-256 (أول 4 بايت mod مليون)،
+     * فاللوحة تقدر تتحقق منه من الـ device_key المخزّن عندها بنفس الحساب،
+     * والأجهزة الحالية تفعيلها ما يقعش لأن الـ Device Key نفسه ما اتغيرش.
+     */
+    fun pin(ctx: Context): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(deviceKey(ctx).toByteArray(Charsets.UTF_8))
+        val n = ((digest[0].toLong() and 0xFF) shl 24) or
+            ((digest[1].toLong() and 0xFF) shl 16) or
+            ((digest[2].toLong() and 0xFF) shl 8) or
+            (digest[3].toLong() and 0xFF)
+        return "%06d".format(Locale.US, n % 1_000_000L)
     }
 
     fun daysLeft(): Long =

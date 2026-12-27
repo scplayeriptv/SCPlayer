@@ -275,7 +275,11 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
     // تشغيل في الخلفية: خدمة أمامية بإشعار (قابل للإيقاف من الإعدادات)
     val bgPlay = remember { com.sc.player.data.UserPrefs(ctx).backgroundPlay() }
     DisposableEffect(player) {
-        com.sc.player.service.PlaybackBridge.stop = { player.pause() }
+        com.sc.player.service.PlaybackBridge.stop = {
+            com.sc.player.data.SharedPlayer.suppressAutoPlay = true
+            com.sc.player.data.SharedPlayer.stop()
+            com.sc.player.service.PlaybackService.stop(ctx)
+        }
         onDispose {
             com.sc.player.service.PlaybackBridge.stop = null
             com.sc.player.service.PlaybackService.stop(ctx)
@@ -523,7 +527,19 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
         poke()
     }
     fun toggle() {
-        if (player.isPlaying) player.pause() else player.play()
+        if (player.isPlaying) {
+            player.pause()
+        } else {
+            // تشغيل يدوي بعد إيقاف نهائي (قفل PiP): نعيد التحميل من نفس القناة.
+            com.sc.player.data.SharedPlayer.suppressAutoPlay = false
+            com.sc.player.data.SharedPlayer.suppressUrl = null
+            if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
+                com.sc.player.data.SharedPlayer.loadedUrl = channel.url
+                player.setMediaItem(MediaItem.Builder().setUri(channel.url).setMediaId(channel.url).build())
+                player.prepare()
+            }
+            player.play()
+        }
         poke()
     }
 
@@ -1011,12 +1027,3 @@ private fun ZoomButton(label: String, onClick: () -> Unit) {
     }
 }
 
-/** TS أسرع في البداية: بيقبل keyframes من غير IDR (شائع في بث IPTV) فبيقلّل الشاشة السودا. */
-@OptIn(UnstableApi::class)
-internal fun fastExtractors(): androidx.media3.extractor.ExtractorsFactory =
-    androidx.media3.extractor.DefaultExtractorsFactory()
-        .setTsExtractorFlags(
-            androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or
-                androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS,
-        )
-        .setConstantBitrateSeekingEnabled(true)
