@@ -44,7 +44,7 @@ import com.sc.player.ui.theme.SCLogo
 import com.sc.player.ui.theme.TextMain
 import com.sc.player.ui.theme.TextMuted
 
-private val Gold = Color(0xFFFFD36B)
+private val AboutGold = Color(0xFFFFD36B)
 private const val EMAIL = "SC.dev.eg@gmail.com"
 private const val PRIVACY_URL = "https://scplayeriptv.github.io/privacy.html"
 
@@ -86,7 +86,7 @@ fun AboutScreen() {
             Column(
                 Modifier.widthIn(max = 620.dp).fillMaxWidth().clip(shape)
                     .background(Color(0xFF17130C))
-                    .border(1.dp, Gold.copy(alpha = 0.45f), shape)
+                    .border(1.dp, AboutGold.copy(alpha = 0.45f), shape)
                     .padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -136,7 +136,7 @@ private fun AboutRow(label: String, value: String, onClick: (() -> Unit)? = null
             modifier = Modifier.width(130.dp),
         )
         Text(
-            value, color = if (onClick != null) Gold else TextMain,
+            value, color = if (onClick != null) AboutGold else TextMain,
             fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 20.sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
