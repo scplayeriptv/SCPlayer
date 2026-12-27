@@ -167,7 +167,10 @@ fun AccountCard(playlistId: String, modifier: Modifier = Modifier, fillHeight: B
                                 r.copyLabel?.let { copy(ctx, it, r.value) }
                             }
                         }
-                        if (fillHeight) Box(Modifier.weight(1f))
+                        Box(
+                            Modifier.fillMaxWidth().then(if (fillHeight) Modifier.weight(1f) else Modifier),
+                            contentAlignment = Alignment.Center,
+                        ) { ActivationQr(88.dp) }
                     }
                 }
             } else {
@@ -175,6 +178,11 @@ fun AccountCard(playlistId: String, modifier: Modifier = Modifier, fillHeight: B
                     InfoRow(r.label, r.value, r.mono, if (fillHeight) Modifier.weight(1f) else Modifier) {
                         r.copyLabel?.let { copy(ctx, it, r.value) }
                     }
+                }
+            }
+            if (!twoCols) {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    ActivationQr(84.dp)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

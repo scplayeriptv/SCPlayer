@@ -33,6 +33,7 @@ import androidx.compose.animation.scaleOut
 import com.sc.player.ui.player.PlayerScreen
 import com.sc.player.ui.playlists.PlaylistsScreen
 import com.sc.player.ui.splash.SplashScreen
+import com.sc.player.ui.welcome.WelcomeScreen
 
 /**
  * علم على مستوى العملية: الداخلة تتعرض مرة واحدة بس في الـ cold start.
@@ -73,7 +74,9 @@ fun AppNav() {
         val all = PlaylistRepository(ctx.applicationContext).playlists()
         val target = all.firstOrNull { it.id == prefs.activePlaylist() } ?: all.firstOrNull()
         if (target == null) {
-            nav.navigate("add") { popUpTo(nav.graph.id) { inclusive = true } }
+            // مفيش قائمة محفوظة: شاشة ترحيب احترافية (بيانات الجهاز + اختيارات
+            // الإضافة)، مش فورم إضافة فاضي. اللي عنده قائمة يدخل عليها مباشرة.
+            nav.navigate("welcome") { popUpTo(nav.graph.id) { inclusive = true } }
         } else {
             openHome(target.id)
         }
@@ -85,12 +88,10 @@ fun AppNav() {
     val startDestination = remember {
         if (!SplashProcessState.shown) {
             "splash"
-        } else if (!prefs.onboarded()) {
-            "onboarding"
         } else {
             val all = PlaylistRepository(ctx.applicationContext).playlists()
             val target = all.firstOrNull { it.id == prefs.activePlaylist() } ?: all.firstOrNull()
-            if (target == null) "add" else "home/${target.id}"
+            if (target == null) "welcome" else "home/${target.id}"
         }
     }
 
@@ -128,21 +129,11 @@ fun AppNav() {
             if (!showSplash) {
                 // حماية إضافية: لو وصلنا هنا رغم العلم (حالة تنقّل محفوظة
                 // قديمة مثلًا) نعدي فورًا من غير ما نعرض الداخلة تاني.
-                LaunchedEffect(Unit) {
-                    if (!prefs.onboarded()) {
-                        nav.navigate("onboarding") { popUpTo("splash") { inclusive = true } }
-                    } else {
-                        afterIntro()
-                    }
-                }
+                LaunchedEffect(Unit) { afterIntro() }
             } else {
-                SplashScreen(onFinish = {
-                    if (!prefs.onboarded()) {
-                        nav.navigate("onboarding") { popUpTo("splash") { inclusive = true } }
-                    } else {
-                        afterIntro()
-                    }
-                })
+                // أول فتح: من الداخلة لشاشة الترحيب مباشرة (أو الرئيسية لو
+                // فيه قائمة محفوظة) — من غير صفحات تعريف وسيطة.
+                SplashScreen(onFinish = { afterIntro() })
             }
         }
         composable("onboarding") {
@@ -151,10 +142,26 @@ fun AppNav() {
                 afterIntro()
             })
         }
+        composable("welcome") {
+            WelcomeScreen(
+                onAddXtream = { nav.navigate("add/1") },
+                onAddM3u = { nav.navigate("add/0") },
+            )
+        }
         composable("add") {
             AddPlaylistScreen(
                 onDone = { id -> openHome(id) },
                 onBack = if (nav.previousBackStackEntry != null) ({ nav.popBackStack() }) else null,
+            )
+        }
+        composable(
+            "add/{tab}",
+            arguments = listOf(navArgument("tab") { type = NavType.IntType }),
+        ) { entry ->
+            AddPlaylistScreen(
+                onDone = { id -> openHome(id) },
+                onBack = { nav.popBackStack() },
+                initialTab = entry.arguments?.getInt("tab") ?: 1,
             )
         }
         composable("playlists") {
@@ -163,7 +170,7 @@ fun AppNav() {
                 onOpen = { id -> openHome(id) },
                 onAdd = { nav.navigate("add") },
                 onBack = { nav.popBackStack() },
-                onEmpty = { nav.navigate("add") { popUpTo(nav.graph.id) { inclusive = true } } },
+                onEmpty = { nav.navigate("welcome") { popUpTo(nav.graph.id) { inclusive = true } } },
             )
         }
         composable("home/{id}") { entry ->

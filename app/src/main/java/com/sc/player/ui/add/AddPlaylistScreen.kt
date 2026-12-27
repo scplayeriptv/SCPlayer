@@ -77,6 +77,7 @@ import com.sc.player.ui.theme.TextMuted
 fun AddPlaylistScreen(
     onDone: (String) -> Unit,
     onBack: (() -> Unit)? = null,
+    initialTab: Int = 1,
     vm: AddPlaylistViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -87,7 +88,7 @@ fun AddPlaylistScreen(
             TopBar(onBack)
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 // الفورم بعرض الشاشة كلها؛ حقلين جنب بعض لو العرض يسمح
-                FormCard(state, vm, Modifier.fillMaxSize(), maxWidth >= 600.dp)
+                FormCard(state, vm, Modifier.fillMaxSize(), maxWidth >= 600.dp, initialTab)
             }
         }
     }
@@ -204,9 +205,9 @@ private fun ServerIllustration(illustrationSize: Dp) {
 }
 
 @Composable
-private fun FormCard(state: AddState, vm: AddPlaylistViewModel, modifier: Modifier, scroll: Boolean) {
+private fun FormCard(state: AddState, vm: AddPlaylistViewModel, modifier: Modifier, scroll: Boolean, initialTab: Int = 1) {
     val shape = RoundedCornerShape(24.dp)
-    var tab by remember { mutableIntStateOf(1) }
+    var tab by remember { mutableIntStateOf(initialTab.coerceIn(0, 3)) }
     var showPass by remember { mutableStateOf(false) }
     var url by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }

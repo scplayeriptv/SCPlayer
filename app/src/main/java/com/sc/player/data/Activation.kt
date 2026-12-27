@@ -26,6 +26,14 @@ import java.util.UUID
  * لو SUPABASE_URL/ANON_KEY فاضيين، مفيش قفل خالص (أمان لحد ما يتوصل السيرفر).
  */
 object Activation {
+    /**
+     * رابط موقع التفعيل (اللي العميل يفعّل منه بعد لوحة أدمن التفعيل).
+     * فاضي دلوقتي لحد ما الموقع يتنشر: الـ QR بيظهر مكانه المحجوز الأنيق.
+     * أول ما يتحط الرابط هنا، الـ QR واسم الموقع تحته يشتغلوا على طول
+     * في شاشة الترحيب وحسابي من غير أي تعديل تاني.
+     */
+    const val ACTIVATE_URL = ""
+
     enum class State { UNKNOWN, TRIAL, ACTIVE, EXPIRED, BLOCKED, OFFLINE }
 
     var state by mutableStateOf(State.UNKNOWN)
