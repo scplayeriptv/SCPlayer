@@ -34,6 +34,17 @@ import com.sc.player.ui.player.PlayerScreen
 import com.sc.player.ui.playlists.PlaylistsScreen
 import com.sc.player.ui.splash.SplashScreen
 
+/**
+ * علم على مستوى العملية: الداخلة تتعرض مرة واحدة بس في الـ cold start.
+ * طول ما العملية عايشة، الرجوع من الخلفية أو إعادة إنشاء الـ Activity
+ * (قفل الشاشة من الـ recents من غير قتل العملية، تبديل تطبيق والرجوع،
+ * إعادة إنشاء بسبب إعدادات) يرجع على طول من غير داخلة.
+ * العملية لو اتقتلت فعلًا (قفل كامل) العلم بيتصفّر والداخلة تتعرض تاني.
+ */
+private object SplashProcessState {
+    var shown: Boolean = false
+}
+
 @Composable
 fun AppNav() {
     val ctx = LocalContext.current
@@ -68,9 +79,24 @@ fun AppNav() {
         }
     }
 
+    // وجهة البداية: الداخلة في الـ cold start بس. لو اتعرضت خلاص في نفس
+    // العملية (رجوع من الخلفية / Activity اتعاد إنشاؤها) نبدأ من الشاشة
+    // الحقيقية على طول من غير ما نعدي على الداخلة ولا حتى لحظة.
+    val startDestination = remember {
+        if (!SplashProcessState.shown) {
+            "splash"
+        } else if (!prefs.onboarded()) {
+            "onboarding"
+        } else {
+            val all = PlaylistRepository(ctx.applicationContext).playlists()
+            val target = all.firstOrNull { it.id == prefs.activePlaylist() } ?: all.firstOrNull()
+            if (target == null) "add" else "home/${target.id}"
+        }
+    }
+
     NavHost(
         nav,
-        startDestination = "splash",
+        startDestination = startDestination,
         // انتقالات ناعمة: انزلاق خفيف + تلاشي + تكبير بسيط جدًا (خفيفة على التلفزيون)
         enterTransition = {
             if (initialState.destination.route == "splash") fadeIn(tween(400))
@@ -92,13 +118,32 @@ fun AppNav() {
         },
     ) {
         composable("splash") {
-            SplashScreen(onFinish = {
-                if (!prefs.onboarded()) {
-                    nav.navigate("onboarding") { popUpTo("splash") { inclusive = true } }
-                } else {
-                    afterIntro()
+            // القرار يتحسب مرة واحدة لدخول الشاشة ده: إعادة التركيب أثناء
+            // العرض ما تقطعش الداخلة، وإعادة إنشاء الـ Activity بعدها تتخطاها.
+            val showSplash = remember {
+                val first = !SplashProcessState.shown
+                if (first) SplashProcessState.shown = true
+                first
+            }
+            if (!showSplash) {
+                // حماية إضافية: لو وصلنا هنا رغم العلم (حالة تنقّل محفوظة
+                // قديمة مثلًا) نعدي فورًا من غير ما نعرض الداخلة تاني.
+                LaunchedEffect(Unit) {
+                    if (!prefs.onboarded()) {
+                        nav.navigate("onboarding") { popUpTo("splash") { inclusive = true } }
+                    } else {
+                        afterIntro()
+                    }
                 }
-            })
+            } else {
+                SplashScreen(onFinish = {
+                    if (!prefs.onboarded()) {
+                        nav.navigate("onboarding") { popUpTo("splash") { inclusive = true } }
+                    } else {
+                        afterIntro()
+                    }
+                })
+            }
         }
         composable("onboarding") {
             OnboardingScreen(onDone = {

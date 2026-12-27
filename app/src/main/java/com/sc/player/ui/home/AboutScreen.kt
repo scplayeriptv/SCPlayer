@@ -23,6 +23,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sc.player.ui.theme.BrandBrush
+import com.sc.player.ui.activation.DeviceCodesCard
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxWidth
 import com.sc.player.ui.theme.SCLogo
 import com.sc.player.ui.theme.TextMain
 import com.sc.player.ui.theme.TextMuted
@@ -42,6 +45,7 @@ fun AboutScreen() {
         Text("SC Player", fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, style = TextStyle(brush = BrandBrush))
         Text(stringResource(R.string.tagline), color = TextMuted, fontSize = 16.sp)
         Text(stringResource(R.string.about_version, version), color = TextMain, fontSize = 14.sp)
+        DeviceCodesCard(Modifier.widthIn(max = 520.dp).fillMaxWidth())
         Text(
             stringResource(R.string.about_body),
             color = TextMuted,

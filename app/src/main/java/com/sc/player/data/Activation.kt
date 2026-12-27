@@ -52,6 +52,12 @@ object Activation {
 
     fun mac(ctx: Context): String = Premium.deviceCode(ctx)
 
+    /** كود التفعيل المعروض للعميل (Active Code): ثابت لكل جهاز، مشتق من MAC+PIN. */
+    fun activeCode(ctx: Context): String {
+        val raw = sha256(mac(ctx) + "|" + deviceKey(ctx)).take(12).uppercase()
+        return "SC" + raw
+    }
+
     /** Device Key ثابت للجهاز، بيتولد مرة ويتحفظ. العميل يبعته مع الـ MAC. */
     fun deviceKey(ctx: Context): String {
         val sp = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

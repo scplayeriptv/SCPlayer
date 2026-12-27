@@ -429,7 +429,9 @@ fun SettingsScreen(
                     ) { showParental = true }
                 }
             }
-            Section.Account -> SettingsCard {
+            Section.Account -> {
+                com.sc.player.ui.activation.AccountCard(playlistId, Modifier.padding(bottom = 12.dp))
+                SettingsCard {
                 val acc = account
                 when {
                     acc == null -> InfoRow(stringResource(R.string.set_sec_account), stringResource(R.string.acc_loading))
@@ -464,6 +466,7 @@ fun SettingsScreen(
                             stringResource(if (a.trial) R.string.acc_trial else R.string.acc_full),
                         )
                     }
+                }
                 }
             }
             Section.Data -> {
@@ -556,6 +559,8 @@ fun SettingsScreen(
                     accent = ac,
                     onClick = onAbout,
                 )
+                RowDivider()
+                com.sc.player.ui.activation.DeviceCodesCard(Modifier.padding(12.dp))
             }
         }
     }

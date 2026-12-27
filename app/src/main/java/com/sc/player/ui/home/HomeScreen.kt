@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.foundation.clickable
@@ -83,6 +84,7 @@ enum class Dest(@StringRes val labelRes: Int, val glyph: String) {
     CatchUp(R.string.nav_catch_up, "⏪"),
     Playlist(R.string.nav_playlist, "📋"),
     Settings(R.string.nav_settings, "⚙️"),
+    Account(R.string.set_sec_account, "👤"),
     About(R.string.nav_about, "ℹ️"),
 }
 
@@ -527,6 +529,7 @@ private fun Shell(
                 },
             )
             Dest.About -> AboutScreen()
+            Dest.Account -> com.sc.player.ui.activation.AccountScreen(playlistId)
         }
     }
 
@@ -641,7 +644,7 @@ private fun Shell(
 }
 
 private val sidebarItems = listOf(
-    Dest.Home, Dest.Settings,
+    Dest.Home, Dest.Account, Dest.Settings,
 )
 
 @Composable
@@ -692,6 +695,7 @@ private fun Sidebar(current: Dest, compact: Boolean, onSelect: (Dest) -> Unit, o
 private fun railIcon(d: Dest): androidx.compose.ui.graphics.vector.ImageVector = when (d) {
     Dest.Home -> Icons.Filled.Home
     Dest.Settings -> Icons.Filled.Settings
+    Dest.Account -> Icons.Filled.AccountCircle
     else -> Icons.Filled.Info
 }
 
@@ -744,7 +748,7 @@ private fun SidebarItem(glyph: String, label: String, selected: Boolean, onClick
     }
 }
 
-private val bottomItems = listOf(Dest.Home, Dest.LiveTv, Dest.Playlist, Dest.Settings)
+private val bottomItems = listOf(Dest.Home, Dest.LiveTv, Dest.Playlist, Dest.Account, Dest.Settings)
 
 @Composable
 private fun BottomBar(current: Dest, onSelect: (Dest) -> Unit) {

@@ -41,6 +41,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.LiveTv
@@ -606,6 +607,7 @@ private fun BottomBar(
     ) {
         BarItem(stringResource(R.string.guide), Icons.Filled.CalendarMonth, compact) { onGuide() }
         BarItem("Pro", Icons.Filled.WorkspacePremium, compact, gold = true) { onPro() }
+        BarItem("حسابي", Icons.Filled.AccountCircle, compact, gold = true) { onOpen(Dest.Account) }
         BarItem(stringResource(R.string.nav_settings), Icons.Filled.Settings, compact) { onOpen(Dest.Settings) }
         BarItem(stringResource(R.string.change_playlist), Icons.Filled.VideoLibrary, compact) { onOpen(Dest.Playlist) }
         BarItem(stringResource(R.string.dl_title), Icons.Filled.Download, compact) { onDownloads() }

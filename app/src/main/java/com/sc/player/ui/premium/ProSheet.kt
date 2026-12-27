@@ -54,6 +54,7 @@ import com.sc.player.BuildConfig
 import com.sc.player.R
 import com.sc.player.data.PlayBilling
 import com.sc.player.data.Premium
+import com.sc.player.ui.activation.DeviceCodesCard
 import com.sc.player.ui.theme.BrandBrush
 import com.sc.player.ui.theme.TextMain
 import com.sc.player.ui.theme.TextMuted
@@ -135,6 +136,7 @@ fun ProSheet(onClose: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(4.dp))
+                DeviceCodesCard()
 
                 if (Premium.active) {
                     Text(
@@ -155,11 +157,6 @@ fun ProSheet(onClose: () -> Unit) {
                         selected = plan == PlayBilling.SKU_LIFETIME,
                     ) { plan = PlayBilling.SKU_LIFETIME }
                     Spacer(Modifier.height(2.dp))
-                    val deviceKey = remember { com.sc.player.data.Activation.deviceKey(ctx) }
-                    Text(
-                        "Device Key: $deviceKey", color = TextMuted, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-                    )
                     Box(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
                             .background(Brush.horizontalGradient(listOf(Gold2, Color(0xFFE0501A))))
@@ -179,28 +176,8 @@ fun ProSheet(onClose: () -> Unit) {
                         modifier = Modifier.fillMaxWidth().clickable { PlayBilling.refresh(ctx) }.padding(6.dp),
                     )
                 } else {
-                    // نسخة GitHub: التفعيل بكود الجهاز
-                    val code = remember { Premium.deviceCode(ctx) }
+                    // نسخة GitHub: التفعيل بكود الجهاز (MAC + PIN في الكارت فوق)
                     Text(stringResource(R.string.premium_desc), color = TextMuted, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                    Text(
-                        "MAC", color = TextMuted, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        code, color = TextMain, fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x22FFFFFF)).padding(vertical = 14.dp),
-                    )
-                    Box(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
-                            .background(Brush.horizontalGradient(listOf(Gold2, Color(0xFFE0501A))))
-                            .clickable {
-                                val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                cm.setPrimaryClip(ClipData.newPlainText("code", code))
-                                Toast.makeText(ctx, R.string.premium_copied, Toast.LENGTH_SHORT).show()
-                            }
-                            .padding(vertical = 15.dp),
-                        contentAlignment = Alignment.Center,
-                    ) { Text(stringResource(R.string.premium_copy), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold) }
                     Text(
                         stringResource(if (Premium.checking) R.string.premium_checking else R.string.premium_recheck),
                         color = Gold2, fontSize = 13.sp, textAlign = TextAlign.Center,
