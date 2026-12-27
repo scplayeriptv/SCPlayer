@@ -230,7 +230,7 @@ private fun SectionTitle(text: String, compact: Boolean = false) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.width(4.dp).height(if (compact) 15.dp else 18.dp)).clip(RoundedCornerShape(2.dp)).background(Gold))
+        Box(Modifier.width(4.dp).height(if (compact) 15.dp else 18.dp).clip(RoundedCornerShape(2.dp)).background(Gold))
         Text(text, color = Gold, fontSize = if (compact) 15.sp else 17.sp, fontWeight = FontWeight.ExtraBold, lineHeight = if (compact) 19.sp else 21.sp, maxLines = 1)
     }
 }
