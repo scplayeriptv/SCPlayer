@@ -370,6 +370,14 @@
     <string name="reload_guide">TV Guide</string>
     <string name="set_sec_content">Content &amp; lists</string>
     <string name="diag_title">Connection diagnostics</string>
+    <string name="set_tile_my_account">My Account</string>
+    <string name="set_tile_change_playlist">Change Playlist</string>
+    <string name="set_tile_categories">Manage Categories</string>
+    <string name="set_tile_player">Live &amp; Movies Player</string>
+    <string name="set_tile_wallpaper">Wallpaper</string>
+    <string name="set_tile_network">Network</string>
+    <string name="set_tile_on">On</string>
+    <string name="set_tile_off">Off</string>
     <string name="diag_sub">Find out if the problem is your internet, the server, or your subscription</string>
     <string name="diag_run">Run again</string>
     <string name="diag_close">Close</string>

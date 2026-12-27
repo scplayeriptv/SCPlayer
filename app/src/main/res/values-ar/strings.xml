@@ -359,6 +359,15 @@
     <string name="engine_mpv">mpv</string>
     <string name="mpv_unavailable">mpv غير متاح على هذا الجهاز — هيتم استخدام ExoPlayer</string>
     <string name="diag_title">تشخيص الاتصال</string>
+    <string name="set_tile_my_account">حسابي</string>
+    <string name="set_tile_change_playlist">تغيير القائمة</string>
+    <string name="set_tile_categories">إدارة الفئات</string>
+    <string name="set_tile_player">مشغل البث والأفلام</string>
+    <string name="set_tile_wallpaper">الخلفية</string>
+    <string name="set_tile_network">الشبكة</string>
+    <string name="set_tile_on">مفعّل</string>
+    <string name="set_tile_off">متوقف</string>
+    <string name="set_sec_content">المحتوى والقوائم</string>
     <string name="diag_sub">اعرف المشكلة من النت ولا من السيرفر ولا من الاشتراك</string>
     <string name="diag_run">فحص تاني</string>
     <string name="diag_close">إغلاق</string>

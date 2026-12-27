@@ -30,6 +30,8 @@ import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.unit.Dp
@@ -236,6 +238,35 @@ fun SettingsScreen(
     val cfgS = LocalConfiguration.current
     val wide = cfgS.screenWidthDp >= 900 && cfgS.screenHeightDp >= 480
     val compactH = cfgS.screenHeightDp < 480
+    var showTheme by remember { mutableStateOf(false) }
+
+    // نفس أكشن فحص التحديثات الحقيقي، بيستخدمه كارت الشبكة وصف حول التطبيق.
+    val doCheckUpdates: () -> Unit = {
+        if (!checking) {
+            checking = true
+            scope.launch {
+                val info = updater.check()
+                checking = false
+                if (info == null) {
+                    updateStatus = ctx.getString(R.string.up_to_date, updater.currentVersionCode().toInt())
+                } else {
+                    updateStatus = ctx.getString(R.string.update_available_build, info.versionCode.toInt())
+                    update = info
+                }
+            }
+        }
+    }
+    // نفس أكشن مسح الكاش الحقيقي.
+    val doClearCache: () -> Unit = {
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                ctx.imageLoader.diskCache?.clear()
+                File(ctx.cacheDir, "updates").deleteRecursively()
+            }
+            ctx.imageLoader.memoryCache?.clear()
+            cache = withContext(Dispatchers.IO) { cacheBytes(ctx) }
+        }
+    }
 
     val rows: @Composable () -> Unit = {
         val ac = sectionAccent(section)
@@ -479,16 +510,8 @@ fun SettingsScreen(
                         icon = Icons.Filled.Delete,
                         lead = Icons.Filled.Storage,
                         accent = ac,
-                    ) {
-                        scope.launch {
-                            withContext(Dispatchers.IO) {
-                                ctx.imageLoader.diskCache?.clear()
-                                File(ctx.cacheDir, "updates").deleteRecursively()
-                            }
-                            ctx.imageLoader.memoryCache?.clear()
-                            cache = withContext(Dispatchers.IO) { cacheBytes(ctx) }
-                        }
-                    }
+                        onClick = doClearCache,
+                    )
                     RowDivider()
                     SettingRow(stringResource(R.string.set_backup), stringResource(R.string.set_backup_sub), null, lead = Icons.Filled.Backup, accent = ac) {
                         backupLauncher.launch("scplayer-backup.json")
@@ -535,21 +558,8 @@ fun SettingsScreen(
                     icon = Icons.Filled.Refresh,
                     lead = Icons.Filled.Sync,
                     accent = ac,
-                ) {
-                    if (!checking) {
-                        checking = true
-                        scope.launch {
-                            val info = updater.check()
-                            checking = false
-                            if (info == null) {
-                                updateStatus = ctx.getString(R.string.up_to_date, updater.currentVersionCode().toInt())
-                            } else {
-                                updateStatus = ctx.getString(R.string.update_available_build, info.versionCode.toInt())
-                                update = info
-                            }
-                        }
-                    }
-                }
+                    onClick = doCheckUpdates,
+                )
                 RowDivider()
                 SettingRow(
                     stringResource(R.string.nav_about),
@@ -565,99 +575,177 @@ fun SettingsScreen(
         }
     }
 
-    if (cfgS.screenWidthDp >= 600) {
-        val installedTxt = stringResource(R.string.installed_build, updater.currentVersionCode().toInt())
-        val parentalValue = parentalTick.let {
-            val n = prefs.lockedGroups().size + prefs.lockedSections().size
-            when {
-                !prefs.hasPin() -> stringResource(R.string.parental_off)
-                ParentalSession.unlocked -> stringResource(R.string.parental_unlocked)
-                else -> stringResource(R.string.parental_on, n)
-            }
+    // شبكة كروت الإعدادات: عنوان بترس فوق، وكروت كبيرة أيقونة ملونة فوق واسم تحتها.
+    // landscape 4 في الصف (16 كارت = 4 صفوف)، وكلها باينة في شاشة واحدة من غير سكرول ولا قص.
+    val installedTxt = stringResource(R.string.installed_build, updater.currentVersionCode().toInt())
+    val parentalValue = parentalTick.let {
+        val n = prefs.lockedGroups().size + prefs.lockedSections().size
+        when {
+            !prefs.hasPin() -> stringResource(R.string.parental_off)
+            ParentalSession.unlocked -> stringResource(R.string.parental_unlocked)
+            else -> stringResource(R.string.parental_on, n)
         }
-        val tiles = listOf(
-            TileData(Icons.Filled.WorkspacePremium, "Pro", stringResource(if (com.sc.player.data.Premium.active) R.string.pro_status_on else R.string.pro_status_off), com.sc.player.data.Premium.active) {
-                showPro = true
-            },
-            TileData(Icons.Filled.Palette, stringResource(Section.General.titleRes), appLanguages.firstOrNull { it.code == savedLang }?.nativeName ?: stringResource(R.string.set_language_system), null) {
-                sectionName = Section.General.name; showSection = true
-            },
-            TileData(Icons.Filled.PlayArrow, stringResource(Section.Playback.titleRes), stringResource(if (engine == 1) R.string.engine_mpv else R.string.engine_exo), null) {
-                sectionName = Section.Playback.name; showSection = true
-            },
-            TileData(Icons.Filled.VideoLibrary, stringResource(Section.Content.titleRes), stringResource(R.string.set_dead_count, deadCount), null) {
-                sectionName = Section.Content.name; showSection = true
-            },
-            TileData(Icons.Filled.Person, stringResource(Section.Profiles.titleRes), parentalValue, null) {
-                sectionName = Section.Profiles.name; showSection = true
-            },
-            TileData(Icons.Filled.AccountCircle, stringResource(Section.Account.titleRes), null, null) {
-                sectionName = Section.Account.name; showSection = true
-            },
-            TileData(Icons.Filled.Storage, stringResource(Section.Data.titleRes), if (cacheLoaded) mb(cache) else stringResource(R.string.calculating), null) {
-                sectionName = Section.Data.name; showSection = true
-            },
-            TileData(Icons.Filled.Info, stringResource(R.string.nav_about), installedTxt, null) {
-                sectionName = Section.About.name; showSection = true
-            },
-        )
-        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = if (compactH) 8.dp else 20.dp)) {
+    }
+    val gold = Color(0xFFEECD78)
+    val tiles = listOf(
+        TileData(Icons.Filled.AccountCircle, stringResource(R.string.set_tile_my_account), null, null, gold) {
+            sectionName = Section.Account.name; showSection = true
+        },
+        TileData(
+            Icons.Filled.WorkspacePremium, "Pro",
+            stringResource(if (com.sc.player.data.Premium.active) R.string.pro_status_on else R.string.pro_status_off),
+            com.sc.player.data.Premium.active, gold,
+        ) { showPro = true },
+        TileData(Icons.Filled.SwapHoriz, stringResource(R.string.set_tile_change_playlist), stringResource(R.string.set_playlists_sub), null, Color(0xFF38BDF8), onPlaylists),
+        TileData(
+            Icons.Filled.Language, stringResource(R.string.set_language),
+            appLanguages.firstOrNull { it.code == savedLang }?.nativeName ?: stringResource(R.string.set_language_system),
+            null, Color(0xFFFFA94D),
+        ) { showLanguages = true },
+        TileData(Icons.Filled.Lock, stringResource(R.string.parental_title), parentalValue, null, Color(0xFFFF6B6B)) {
+            showParental = true
+        },
+        TileData(
+            Icons.Filled.Sync, stringResource(R.string.set_check_updates),
+            if (checking) stringResource(R.string.checking) else updateStatus ?: installedTxt,
+            null, Color(0xFF34D399), doCheckUpdates,
+        ),
+        TileData(
+            Icons.Filled.Delete, stringResource(R.string.set_clear_cache),
+            if (cacheLoaded) mb(cache) else stringResource(R.string.calculating),
+            null, Color(0xFFFBBF24), doClearCache,
+        ),
+        TileData(
+            Icons.Filled.GridView, stringResource(R.string.set_tile_categories),
+            stringResource(R.string.set_hidden_count, hiddenSet.size),
+            null, Color(0xFFB388FF),
+        ) { showHide = true },
+        TileData(
+            Icons.Filled.LiveTv, stringResource(R.string.set_tile_player),
+            stringResource(if (engine == 1) R.string.engine_mpv else R.string.engine_exo),
+            null, Color(0xFF60A5FA),
+        ) { sectionName = Section.Playback.name; showSection = true },
+        TileData(Icons.Filled.Palette, stringResource(R.string.set_tile_wallpaper), stringResource(R.string.set_theme), null, Color(0xFF2DD4BF)) {
+            showTheme = true
+        },
+        TileData(
+            Icons.Filled.PlayCircle, stringResource(R.string.set_auto_play),
+            stringResource(if (autoPlay) R.string.set_tile_on else R.string.set_tile_off),
+            autoPlay, Color(0xFFF59E0B),
+        ) {
+            autoPlay = !autoPlay
+            prefs.setAutoPlay(autoPlay)
+        },
+        TileData(Icons.Filled.Info, stringResource(R.string.nav_about), installedTxt, null, Color(0xFF7DD3FC), onAbout),
+        TileData(
+            Icons.Filled.VideoLibrary, stringResource(R.string.set_sec_content),
+            stringResource(R.string.set_dead_count, deadCount),
+            null, Color(0xFFA78BFA),
+        ) { sectionName = Section.Content.name; showSection = true },
+        TileData(
+            Icons.Filled.Person, stringResource(R.string.set_sec_profiles),
+            profilesTick.let { prefs.activeProfile().displayName() },
+            null, Color(0xFF5EEAD4),
+        ) { sectionName = Section.Profiles.name; showSection = true },
+        TileData(
+            Icons.Filled.Speed, stringResource(R.string.set_tile_network),
+            stringResource(
+                when (bufferMode) {
+                    0 -> R.string.buffer_low
+                    2 -> R.string.buffer_high
+                    else -> R.string.buffer_normal
+                },
+            ),
+            null, Color(0xFFFB923C),
+        ) { showDiag = true },
+        TileData(
+            Icons.Filled.Storage, stringResource(R.string.set_sec_data),
+            if (cacheLoaded) mb(cache) else stringResource(R.string.calculating),
+            null, gold,
+        ) { sectionName = Section.Data.name; showSection = true },
+    )
+    val columns = if (cfgS.screenWidthDp >= 600) 4 else 3
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(horizontal = if (columns == 4) 24.dp else 16.dp)
+            .padding(top = if (compactH) 8.dp else 16.dp, bottom = if (compactH) 10.dp else 18.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compactH) 8.dp else 12.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Filled.Settings, null,
+                tint = gold,
+                modifier = Modifier.size(if (compactH) 26.dp else 34.dp),
+            )
+            Spacer(Modifier.width(10.dp))
             Text(
                 stringResource(R.string.nav_settings),
                 color = TextMain,
-                fontSize = if (compactH) 20.sp else 24.sp,
+                fontSize = if (compactH) 22.sp else 28.sp,
                 fontWeight = FontWeight.ExtraBold,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
             )
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(if (compactH) 170.dp else 210.dp),
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+        }
+        tiles.chunked(columns).forEach { rowTiles ->
+            Row(
+                Modifier.fillMaxWidth().weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(if (compactH) 8.dp else 12.dp),
             ) {
-                items(tiles) { t -> SettingTile(t) }
+                rowTiles.forEach { t ->
+                    Box(Modifier.weight(1f).fillMaxHeight()) { SettingTile(t) }
+                }
+                repeat(columns - rowTiles.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        if (showSection) {
-            Dialog(onDismissRequest = { showSection = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-                val shape = RoundedCornerShape(24.dp)
-                Column(
-                    Modifier
-                        .widthIn(max = 560.dp)
-                        .fillMaxWidth(0.9f)
-                        .heightIn(max = (cfgS.screenHeightDp - 32).dp)
-                        .clip(shape)
-                        .background(com.sc.player.ui.theme.Bg)
-                        .border(1.dp, GlassBorder, shape)
-                        .padding(16.dp),
-                ) {
-                    Text(
-                        stringResource(section.titleRes),
-                        color = TextMain,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
-                    )
-                    Column(Modifier.verticalScroll(rememberScrollState())) { rows() }
-                }
+    }
+    if (showSection) {
+        Dialog(onDismissRequest = { showSection = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            val shape = RoundedCornerShape(24.dp)
+            Column(
+                Modifier
+                    .widthIn(max = 560.dp)
+                    .fillMaxWidth(0.9f)
+                    .heightIn(max = (cfgS.screenHeightDp - 32).dp)
+                    .clip(shape)
+                    .background(com.sc.player.ui.theme.Bg)
+                    .border(1.dp, GlassBorder, shape)
+                    .padding(16.dp),
+            ) {
+                Text(
+                    stringResource(section.titleRes),
+                    color = TextMain,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+                )
+                Column(Modifier.verticalScroll(rememberScrollState())) { rows() }
             }
         }
-    } else {
-        Column(Modifier.fillMaxSize().padding(top = if (compactH) 10.dp else 24.dp), verticalArrangement = Arrangement.spacedBy(if (compactH) 8.dp else 12.dp)) {
-            if (!compactH) Box(Modifier.padding(horizontal = 24.dp)) { ScreenTitle(stringResource(R.string.nav_settings)) }
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+    }
+    if (showTheme) {
+        Dialog(onDismissRequest = { showTheme = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            val shape = RoundedCornerShape(24.dp)
+            Column(
+                Modifier
+                    .widthIn(max = 560.dp)
+                    .fillMaxWidth(0.9f)
+                    .clip(shape)
+                    .background(com.sc.player.ui.theme.Bg)
+                    .border(1.dp, GlassBorder, shape)
+                    .padding(16.dp),
             ) {
-                item { SectionChip("👑 Pro", false) { showPro = true } }
-                items(Section.values().toList()) { s ->
-                    SectionChip(stringResource(s.titleRes), s == section) { sectionName = s.name }
-                }
-            }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
-                rows()
+                Text(
+                    stringResource(R.string.set_tile_wallpaper),
+                    color = TextMain,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+                )
+                SettingsCard { ThemePicker(prefs) }
             }
         }
     }
@@ -981,37 +1069,58 @@ private class TileData(
     val title: String,
     val value: String?,
     val on: Boolean?,
+    val accent: Color,
     val onClick: () -> Unit,
 )
 
-/** زر في شبكة الإعدادات: أيقونة + عنوان + قيمة صغيرة، ونقطة خضرا/رمادي للمفاتيح. */
+/** كارت في شبكة الإعدادات: أيقونة ملونة فوق، الاسم تحتها، وقيمة صغيرة — بهوية charcoal/gold. */
 @Composable
 private fun SettingTile(t: TileData) {
     var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(12.dp)
-    Row(
+    val shape = RoundedCornerShape(18.dp)
+    val gold = Color(0xFFEECD78)
+    val compact = LocalConfiguration.current.screenHeightDp < 480
+    Column(
         Modifier
-            .fillMaxWidth()
-            .heightIn(min = 68.dp)
+            .fillMaxSize()
             .onFocusChanged { focused = it.isFocused }
             .clip(shape)
-            .background(Color.White.copy(alpha = if (focused) 0.12f else 0.06f))
-            .border(if (focused) 2.dp else 1.dp, if (focused) Cyan else Color.White.copy(alpha = 0.14f), shape)
+            .background(if (focused) Color(0xFF1E2129) else Color(0xFF14161C))
+            .border(if (focused) 2.dp else 1.dp, if (focused) gold else gold.copy(alpha = 0.22f), shape)
             .clickable(role = Role.Button, onClick = t.onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = 10.dp, vertical = if (compact) 6.dp else 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Icon(t.icon, null, tint = Cyan, modifier = Modifier.size(26.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(t.title, color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            t.value?.let { Text(it, color = TextMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        Box(contentAlignment = Alignment.TopEnd) {
+            Icon(t.icon, null, tint = t.accent, modifier = Modifier.size(if (compact) 30.dp else 40.dp))
+            if (t.on != null) {
+                Box(
+                    Modifier
+                        .size(10.dp)
+                        .background(if (t.on) Color(0xFF34D399) else Color.White.copy(alpha = 0.25f), androidx.compose.foundation.shape.CircleShape),
+                )
+            }
         }
-        if (t.on != null) {
-            Box(
-                Modifier
-                    .size(11.dp)
-                    .background(if (t.on) Color(0xFF34D399) else Color.White.copy(alpha = 0.25f), androidx.compose.foundation.shape.CircleShape),
+        Spacer(Modifier.height(if (compact) 4.dp else 8.dp))
+        Text(
+            t.title,
+            color = TextMain,
+            fontSize = if (compact) 14.sp else 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        t.value?.let {
+            Spacer(Modifier.height(2.dp))
+            Text(
+                it,
+                color = TextMuted,
+                fontSize = if (compact) 10.sp else 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
     }
