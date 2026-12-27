@@ -23,7 +23,8 @@ import java.util.UUID
  *
  * القفل ورا BuildConfig.ACTIVATION_LOCK: نسخة مصطفى الحالية (release) مقفولة=false
  * فمش هيتقفل عليه أبدًا، ونسخة المتجر (play) بس هي اللي تقفل بعد انتهاء التجربة.
- * لو SUPABASE_URL/ANON_KEY فاضيين، مفيش قفل خالص (أمان لحد ما يتوصل السيرفر).
+ * الفحص (device_check) شغال دايمًا طول ما السيرفر متوصل، حتى لو القفل مقفول،
+ * عشان حالة التفعيل من اللوحة تظهر في التطبيق. لو URL/KEY فاضيين، مفيش فحص ولا قفل.
  */
 object Activation {
     /**
@@ -47,11 +48,14 @@ object Activation {
 
     private const val PREFS = "sc_activation"
 
-    /** القفل مفعّل بس في نسخة المتجر وبعد توصيل السيرفر. */
-    val lockEnabled: Boolean
-        get() = BuildConfig.ACTIVATION_LOCK &&
-            BuildConfig.SUPABASE_URL.isNotBlank() &&
+    /** السيرفر متوصل؟ الفحص بيشتغل على أساس ده بس، من غير علاقة بالقفل. */
+    val serverEnabled: Boolean
+        get() = BuildConfig.SUPABASE_URL.isNotBlank() &&
             BuildConfig.SUPABASE_ANON_KEY.isNotBlank()
+
+    /** القفل مفعّل بس في نسخة المتجر (play)؛ نسخة مصطفى عمرها ما تتقفل. */
+    val lockEnabled: Boolean
+        get() = BuildConfig.ACTIVATION_LOCK && serverEnabled
 
     /** هل الشاشة مقفولة دلوقتي؟ أوفلاين ما يقفلش لو آخر حالة معروفة كانت شغالة. */
     val locked: Boolean
@@ -104,7 +108,7 @@ object Activation {
         val app = ctx.applicationContext
         trialStart(app) // تثبيت بداية التجربة من أول تشغيل حتى قبل توصيل السيرفر
         restore(app)
-        if (!lockEnabled) { onDone(); return }
+        if (!serverEnabled) { onDone(); return }
         if (checking) { onDone(); return }
         checking = true
         Thread {
@@ -131,7 +135,7 @@ object Activation {
             } catch (_: Exception) {
             }
             val r = result
-            if (r != null && !r.has("error")) {
+            if (r != null && r.optBoolean("ok", false)) {
                 applyResult(app, r)
                 syncPlaylist(app, r.optJSONObject("playlist"))
             } else if (state == State.UNKNOWN) {
@@ -203,8 +207,10 @@ object Activation {
         MessageDigest.getInstance("SHA-256").digest(s.toByteArray())
             .joinToString("") { "%02x".format(it) }
 
-    private fun parseIso(s: String): Long {
-        if (s.isBlank() || s == "null") return 0L
+    private fun parseIso(raw: String): Long {
+        if (raw.isBlank() || raw == "null") return 0L
+        // Postgres ممكن يبعت كسور ثانية 6 أرقام؛ SimpleDateFormat عايز 3 بس
+        val s = raw.replace(Regex("\\.(\\d{3})\\d+"), ".$1")
         val patterns = listOf(
             "yyyy-MM-dd'T'HH:mm:ss.SSSXXX", "yyyy-MM-dd'T'HH:mm:ssXXX",
             "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'",

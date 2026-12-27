@@ -21,11 +21,12 @@ android {
         buildConfigField("boolean", "PLAY", "false")
         // نظام التفعيل (تجربة 7 أيام + تفعيل بالـ MAC من لوحة التحكم):
         // القفل شغال بس في نسخة المتجر (play)؛ نسخة مصطفى الحالية عمرها ما تتقفل.
-        // SUPABASE_URL/ANON_KEY بيتمّلوا بعد إنشاء مشروع Supabase (anon key عام،
-        // الحماية بـ RLS + دالة device_check؛ service_role ممنوع هنا نهائيًا).
+        // مربوط بمشروع Supabase «SC Player Activation» (anon key عام، الحماية
+        // بـ RLS + دالة device_check؛ service_role ممنوع هنا نهائيًا).
+        // الفحص بيشتغل دايمًا عشان الحالة تظهر، والقفل بس في نسخة المتجر (play).
         buildConfigField("boolean", "ACTIVATION_LOCK", "false")
-        buildConfigField("String", "SUPABASE_URL", "\"\"")
-        buildConfigField("String", "SUPABASE_ANON_KEY", "\"\"")
+        buildConfigField("String", "SUPABASE_URL", "\"https://gthaxnpwhemwatbqwtvs.supabase.co\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd0aGF4bnB3aGVtd2F0YnF3dHZzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzOTQ4OTQsImV4cCI6MjExMzk3MDg5NH0.yS-l5QpsTESVJA3Uq7BAwC4Qy-moaRF37Uj4-gWREd0\"")
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
