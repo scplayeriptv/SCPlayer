@@ -43,6 +43,12 @@ class MainActivity : ComponentActivity() {
 
     /** تحميل صور أسرع: كاش ذاكرة + قرص كبير، تجاهل no-cache بتاع سيرفرات الصور، اتصالات متوازية، وظهور بنعومة. */
     private fun installImageLoader() {
+        // مسح كاش الصور مرة واحدة مع إصلاح DoH عشان أي فشل قديم ما يفضلش محفوظ
+        val prefs = getSharedPreferences("image_cache_fix", MODE_PRIVATE)
+        if (!prefs.getBoolean("doh_v2", false)) {
+            java.io.File(cacheDir, "image_cache").deleteRecursively()
+            prefs.edit().putBoolean("doh_v2", true).apply()
+        }
         val client = okhttp3.OkHttpClient.Builder()
             .dns(com.sc.player.data.DohDns)
             // سيرفرات صور كتير (بوسترات Xtream/TMDB) بترفض UA الافتراضي بتاع okhttp بـ 403،

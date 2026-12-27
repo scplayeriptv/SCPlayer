@@ -4,15 +4,15 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,220 +44,173 @@ import com.sc.player.ui.theme.SCLogo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.min
 import kotlin.math.sin
 
-private const val SPLASH_MS = 2300L
 private val Gold = Color(0xFFD4AF37)
 private val GoldLight = Color(0xFFF3D27A)
 private val GoldDeep = Color(0xFF9A7418)
 
 /**
- * مقدمة افتتاحية فخمة (cold start بس — الشاشة دي startDestination، والرجوع من الخلفية
- * ما بيعيدش إنشاء الـ Activity فمفيش إعادة).
+ * الداخلة زي معاينة الفيديو المعتمدة بالحرف: شاشة سودا، ختم كبير في النص
+ * يتكوّن من القلب، حلقة دهبية سميكة تترسم وتلف حواليه بنقطة نور على راسها،
+ * لمعة تعدي على SC، توهج، واسم SC Player دهبي كبير تحت الختم وIPTV PLAYER
+ * تحته، ويفضلوا باينين لحد نهاية الداخلة (2.6 ثانية).
  *
- * الأنيميشن في اللوجو نفسه: الختم يتكوّن تدريجيًا من القلب لبرّه (كشف دائري)،
- * الحلقة الذهبية تلف وتترسم لحد ما تكتمل حوالين الختم، لمعة تعدّي على SC،
- * والتوهّج ينبض من قلب اللوجو. بعدها اسم SC Player بحروف ذهبية.
+ * التخطيط متجاوب: حجم الختم والخط محسوبين من أصغر بعد للشاشة، ففي
+ * اللاندسكيب (ارتفاع قليل) كل حاجة بتفضل جوه الشاشة ومفيش حاجة بتتقطع.
+ * Cold start بس: الشاشة startDestination والرجوع من الخلفية ما بيعيدش
+ * إنشاء الـ Activity فمفيش إعادة.
  */
 @Composable
 fun SplashScreen(onFinish: () -> Unit) {
-    val form = remember { Animatable(0f) }      // تكوّن الختم + رسم الحلقة
-    val glow = remember { Animatable(0f) }      // نبض التوهّج من القلب
-    val shine = remember { Animatable(0f) }     // اللمعة على SC
+    val form = remember { Animatable(0f) }
+    val glow = remember { Animatable(0f) }
+    val shine = remember { Animatable(0f) }
     val word = remember { Animatable(0f) }
-    val tagline = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
-        launch { form.animateTo(1f, tween(1500, easing = FastOutSlowInEasing)) }
-        launch {
-            // نبضتين توهّج من قلب اللوجو أثناء التكوّن
-            glow.animateTo(1f, tween(2300, easing = LinearEasing))
-        }
-        launch {
-            delay(1050)
-            shine.animateTo(1f, tween(600, easing = LinearEasing))
-        }
-        launch {
-            delay(950)
-            word.animateTo(1f, tween(500, easing = FastOutSlowInEasing))
-        }
-        launch {
-            delay(1450)
-            tagline.animateTo(1f, tween(400))
-        }
-        delay(SPLASH_MS)
+        launch { form.animateTo(1f, tween(1700, easing = FastOutSlowInEasing)) }
+        launch { glow.animateTo(1f, tween(2600, easing = LinearEasing)) }
+        launch { delay(1150); shine.animateTo(1f, tween(650, easing = LinearEasing)) }
+        launch { delay(1000); word.animateTo(1f, tween(550, easing = FastOutSlowInEasing)) }
+        delay(2600)
         onFinish()
     }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .drawBehind {
-                drawRect(Color(0xFF050505))
-                val center = Offset(size.width / 2, size.height * 0.42f)
-                // هالة خفيفة ورا الختم بتتنفس مع نبض القلب
-                val pulse = (0.5f + 0.5f * sin(glow.value * 2f * PI.toFloat() * 2f - PI.toFloat() / 2f))
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(
-                            Gold.copy(alpha = (0.16f + 0.14f * pulse) * form.value),
-                            Color.Transparent,
-                        ),
-                        center = center,
-                        radius = size.minDimension * 0.62f,
-                    ),
-                    radius = size.minDimension * 0.62f,
-                    center = center,
-                )
-            },
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(Color(0xFF030303)),
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        // الختم 52% من الارتفاع في اللاندسكيب، وبحد أقصى 300dp في البورتريه/التلفزيون
+        val sealDp = min(min(maxHeight.value * 0.52f, maxWidth.value * 0.62f), 300f).dp
+        val ringBoxDp = sealDp * 1.14f
+        val nameSp = (sealDp.value * 0.24f).coerceIn(30f, 58f).sp
+        val tagSp = (sealDp.value * 0.062f).coerceIn(10f, 15f).sp
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
             Box(
                 Modifier
-                    .size(228.dp)
-                    .graphicsLayer {
-                        // الختم يستقر من دوران بسيط وهو بيتكوّن
-                        rotationZ = -10f * (1f - form.value)
-                        val s = 0.52f + 0.53f * form.value
-                        scaleX = s
-                        scaleY = s
-                    }
-                    .clip(CircleShape)
-                    .drawWithContent {
+                    .size(ringBoxDp)
+                    .drawBehind {
                         val center = Offset(size.width / 2, size.height / 2)
-                        val radius = size.minDimension / 2
-                        val f = form.value
-
-                        // 1) الختم يتكوّن من القلب لبرّه: كشف دائري متّسع
-                        val reveal = radius * (0.08f + 0.92f * f)
-                        val revealPath = Path().apply {
-                            addOval(Rect(center.x - reveal, center.y - reveal, center.x + reveal, center.y + reveal))
-                        }
-                        clipPath(revealPath) {
-                            this@drawWithContent.drawContent()
-
-                            // 2) توهّج ينبض من قلب اللوجو نفسه
-                            val pulse = (0.5f + 0.5f * sin(glow.value * 2f * PI.toFloat() * 2f - PI.toFloat() / 2f))
-                            drawCircle(
-                                Brush.radialGradient(
-                                    listOf(
-                                        GoldLight.copy(alpha = 0.34f * pulse * f),
-                                        Gold.copy(alpha = 0.12f * pulse * f),
-                                        Color.Transparent,
-                                    ),
-                                    center = center,
-                                    radius = radius * (0.45f + 0.35f * pulse),
+                        val pulse = 0.5f + 0.5f * sin(glow.value * 4f * PI.toFloat() - PI.toFloat() / 2f)
+                        drawCircle(
+                            Brush.radialGradient(
+                                listOf(
+                                    Gold.copy(alpha = (0.20f + 0.16f * pulse) * form.value),
+                                    Color.Transparent,
                                 ),
-                                radius = radius,
                                 center = center,
-                                blendMode = BlendMode.Screen,
-                            )
-
-                            // 3) لمعة قطرية تعدّي على SC
-                            val w = size.width
-                            val x = -w * 0.45f + (w * 1.9f) * shine.value
-                            if (shine.value in 0.001f..0.999f) {
-                                drawRect(
-                                    Brush.linearGradient(
-                                        listOf(
-                                            Color.Transparent,
-                                            Color.White.copy(alpha = 0.55f),
-                                            GoldLight.copy(alpha = 0.35f),
-                                            Color.Transparent,
-                                        ),
-                                        start = Offset(x - w * 0.20f, 0f),
-                                        end = Offset(x + w * 0.20f, size.height * 0.4f),
-                                    ),
-                                    blendMode = BlendMode.Screen,
-                                )
-                            }
-                        }
-
-                        // 4) الحلقة الذهبية تلف وتترسم لحد ما تكتمل حوالين الختم
-                        val ringInset = 3f
-                        val ringSize = Size(size.width - ringInset * 2, size.height - ringInset * 2)
-                        val ringTopLeft = Offset(ringInset, ringInset)
-                        // مسار خافت للحلقة قبل اكتمالها
-                        drawArc(
-                            color = GoldDeep.copy(alpha = 0.35f * f),
-                            startAngle = 0f,
-                            sweepAngle = 360f,
-                            useCenter = false,
-                            topLeft = ringTopLeft,
-                            size = ringSize,
-                            style = Stroke(width = 3f),
+                                radius = size.minDimension * 0.72f,
+                            ),
+                            radius = size.minDimension * 0.72f,
+                            center = center,
                         )
-                        // القوس الذهبي المرسوم: يبدأ من فوق ويلف مع التكوّن
+                    }
+                    .drawWithContent {
+                        drawContent()
+                        val center = Offset(size.width / 2, size.height / 2)
+                        val radius = size.minDimension / 2 - 6f
+                        val f = form.value
+                        // حلقة دهبية سميكة تترسم وتلف حوالين الختم من فوق
+                        drawArc(
+                            color = GoldDeep.copy(alpha = 0.30f * f),
+                            startAngle = 0f, sweepAngle = 360f, useCenter = false,
+                            topLeft = Offset(center.x - radius, center.y - radius),
+                            size = Size(radius * 2, radius * 2),
+                            style = Stroke(width = 10f),
+                        )
                         drawArc(
                             brush = Brush.sweepGradient(
                                 listOf(GoldDeep, GoldLight, Gold, GoldLight, GoldDeep),
                                 center = center,
                             ),
-                            startAngle = -90f - 140f * (1f - f),
-                            sweepAngle = 360f * f,
-                            useCenter = false,
-                            topLeft = ringTopLeft,
-                            size = ringSize,
-                            style = Stroke(width = 7f, cap = StrokeCap.Round),
+                            startAngle = -90f, sweepAngle = 360f * f, useCenter = false,
+                            topLeft = Offset(center.x - radius, center.y - radius),
+                            size = Size(radius * 2, radius * 2),
+                            style = Stroke(width = 10f, cap = StrokeCap.Round),
                         )
-                        // حلقة داخلية أرفع بتلف عكسها وتكتمل بعدها
-                        val inner = ((f - 0.25f) / 0.75f).coerceIn(0f, 1f)
-                        if (inner > 0f) {
-                            val inset2 = 11f
-                            drawArc(
-                                color = GoldLight.copy(alpha = 0.8f * inner),
-                                startAngle = 90f + 120f * (1f - inner),
-                                sweepAngle = -360f * inner,
-                                useCenter = false,
-                                topLeft = Offset(inset2, inset2),
-                                size = Size(size.width - inset2 * 2, size.height - inset2 * 2),
-                                style = Stroke(width = 2f, cap = StrokeCap.Round),
-                            )
-                        }
-                        // نقطة نور على رأس القوس وهو بيترسم
+                        // نقطة نور على راس الحلقة وهي بتترسم
                         if (f in 0.01f..0.99f) {
-                            val ang = Math.toRadians((-90f - 140f * (1f - f) + 360f * f).toDouble())
+                            val ang = Math.toRadians((-90f + 360f * f).toDouble())
                             val head = Offset(
-                                center.x + (radius - ringInset) * kotlin.math.cos(ang).toFloat(),
-                                center.y + (radius - ringInset) * kotlin.math.sin(ang).toFloat(),
+                                center.x + radius * cos(ang).toFloat(),
+                                center.y + radius * sin(ang).toFloat(),
                             )
-                            drawCircle(GoldLight.copy(alpha = 0.9f), radius = 5f, center = head)
-                            drawCircle(Gold.copy(alpha = 0.35f), radius = 11f, center = head)
+                            drawCircle(Gold.copy(alpha = 0.35f), radius = 16f, center = head)
+                            drawCircle(GoldLight, radius = 7f, center = head)
                         }
                     },
                 contentAlignment = Alignment.Center,
-            ) { SCLogo(228.dp) }
-            Spacer(Modifier.height(26.dp))
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Row(
-                    Modifier.graphicsLayer {
-                        alpha = word.value
-                        translationY = 24f * (1f - word.value)
-                    },
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    "SC Player".forEachIndexed { i, ch ->
-                        if (ch == ' ') {
-                            Spacer(Modifier.width(14.dp))
-                        } else {
-                            Text(
-                                ch.toString(),
-                                color = androidx.compose.ui.graphics.lerp(GoldLight, GoldDeep, i / 8f),
-                                fontSize = 58.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                            )
+            ) {
+                Box(
+                    Modifier
+                        .size(sealDp)
+                        .graphicsLayer {
+                            val s = 0.55f + 0.45f * form.value
+                            scaleX = s; scaleY = s
+                            alpha = 0.25f + 0.75f * form.value
                         }
-                    }
-                }
+                        .clip(CircleShape)
+                        .drawWithContent {
+                            val center = Offset(size.width / 2, size.height / 2)
+                            val radius = size.minDimension / 2
+                            val reveal = radius * (0.10f + 0.90f * form.value)
+                            val path = Path().apply {
+                                addOval(Rect(center.x - reveal, center.y - reveal, center.x + reveal, center.y + reveal))
+                            }
+                            clipPath(path) {
+                                this@drawWithContent.drawContent()
+                                // لمعة تعدي على SC
+                                val w = size.width
+                                val x = -w * 0.45f + w * 1.9f * shine.value
+                                if (shine.value in 0.001f..0.999f) {
+                                    drawRect(
+                                        Brush.linearGradient(
+                                            listOf(
+                                                Color.Transparent,
+                                                Color.White.copy(alpha = 0.55f),
+                                                GoldLight.copy(alpha = 0.35f),
+                                                Color.Transparent,
+                                            ),
+                                            start = Offset(x - w * 0.20f, 0f),
+                                            end = Offset(x + w * 0.20f, size.height * 0.4f),
+                                        ),
+                                        blendMode = BlendMode.Screen,
+                                    )
+                                }
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) { SCLogo(sealDp) }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(sealDp * 0.09f))
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Text(
+                    "SC Player",
+                    color = GoldLight,
+                    fontSize = nameSp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    modifier = Modifier.graphicsLayer {
+                        alpha = word.value
+                        translationY = 18f * (1f - word.value)
+                    },
+                )
+            }
+            Spacer(Modifier.height(6.dp))
             Text(
-                "IPTV PLAYER",
-                color = Gold.copy(alpha = 0.75f),
-                fontSize = 13.sp,
-                letterSpacing = 6.sp,
-                modifier = Modifier.graphicsLayer { alpha = tagline.value },
+                "I P T V   P L A Y E R",
+                color = Gold.copy(alpha = 0.85f),
+                fontSize = tagSp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                modifier = Modifier.graphicsLayer { alpha = word.value },
             )
         }
     }

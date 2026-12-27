@@ -53,7 +53,7 @@ object PosterDiag {
  * الجهاز للنجاح، وكاش سلبي بينتهي بعد 12 ساعة فالمحاولة بتتكرر.
  */
 object PosterFetcher {
-    private const val PREFS = "poster_cache_v3"
+    private const val PREFS = "poster_cache_v4"
     private const val NEG_TTL_MS = 12L * 60 * 60 * 1000
     private val gate = Semaphore(6)
     private val mem = ConcurrentHashMap<String, String>()
@@ -160,7 +160,7 @@ object PosterFetcher {
     private fun itunesPoster(title: String, year: String, series: Boolean): String? {
         val media = if (series) "tvShow" else "movie"
         val term = Uri.encode(if (year.isEmpty()) title else "$title $year")
-        val json = get("https://itunes.apple.com/search?term=$term&media=$media&limit=8") ?: return null
+        val json = get("https://itunes.apple.com/search?term=$term&media=$media&limit=8&country=EG") ?: get("https://itunes.apple.com/search?term=$term&media=$media&limit=8") ?: return null
         val results = runCatching { JSONObject(json).optJSONArray("results") }.getOrNull() ?: return null
         var fallback: String? = null
         for (i in 0 until results.length()) {
