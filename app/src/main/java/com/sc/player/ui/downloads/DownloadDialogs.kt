@@ -105,7 +105,7 @@ internal fun SheetDialog(title: String, onClose: () -> Unit, content: @Composabl
 @Composable
 fun QualityDialog(onPick: (Int) -> Unit, onClose: () -> Unit) {
     if (!com.sc.player.data.Premium.active) { ActivationDialog(onClose); return }
-    SheetDialog(stringResource(R.string.dl_quality_title), onClose) {
+    SheetDialog(stringResource(R.string.dl_choose_quality), onClose) {
         ChoiceCard(stringResource(R.string.dl_q_best), "MAX", true, Modifier.fillMaxWidth()) { onPick(0) }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

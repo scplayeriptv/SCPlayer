@@ -304,7 +304,7 @@ fun SettingsScreen(
                         lead = Icons.Filled.SkipNext,
                         accent = ac,
                     ) {
-                        val opts = listOf(0, 60, 85, 90, 120)
+                        val opts = listOf(0, 30, 45, 60, 85, 90, 120, 150)
                         introSkip = opts[(opts.indexOf(introSkip).let { if (it < 0) 0 else it } + 1) % opts.size]
                         prefs.setIntroSkip(introSkip)
                     }

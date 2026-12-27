@@ -315,9 +315,12 @@
     <string name="det_more_like">أعمال مشابهة</string>
     <string name="det_poster_diag">البوستر: %1$s</string>
     <string name="det_poster_none">مفيش صورة في القائمة</string>
-    <string name="player_skip_intro">تخطي المقدمة (+%1$dث)</string>
+    <string name="player_skip_intro">تخطي المقدمة (%1$dث) ⏭</string>
+    <string name="player_skip_intro_plain">تخطي المقدمة ⏭</string>
+    <string name="player_intro_adjust">ظبط نهاية المقدمة</string>
+    <string name="player_intro_done">تمام ✓</string>
     <string name="set_intro">تخطي المقدمة</string>
-    <string name="set_intro_sub">بيقفز على مقدمة المسلسل بمدة ثابتة. الزر بيظهر في أول 5 دقايق من الحلقة. دوس عشان تغيّر المدة.</string>
+    <string name="set_intro_sub">الزر بيظهر في بداية كل فيلم ومسلسل. دي المدة الافتراضية أول مرة بس، وبعد ما تظبطها بـ ±10 ثواني بتتحفظ نهاية مقدمة كل فيلم/مسلسل لوحدها. دوس عشان تغيّر الافتراضية.</string>
     <string name="set_intro_off">مقفول</string>
     <string name="set_intro_sec">%1$d ث</string>
     <string name="set_check">اختبار القنوات</string>

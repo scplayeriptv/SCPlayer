@@ -69,6 +69,8 @@ import com.sc.player.data.PlayQueue
 import com.sc.player.data.PositionStore
 import com.sc.player.data.UserPrefs
 import com.sc.player.ui.theme.BackButton
+import com.sc.player.ui.theme.BrandBrush
+import com.sc.player.ui.theme.Ink
 import com.sc.player.ui.theme.Cyan
 import com.sc.player.ui.theme.Glass
 import com.sc.player.ui.theme.GlassBorder
@@ -130,6 +132,36 @@ fun MpvPlayerScreen(startIndex: Int, onBack: () -> Unit, onFail: () -> Unit) {
     var askQuality by remember { mutableStateOf(false) }
     var askRecord by remember { mutableStateOf(false) }
     val isVod = dur >= 60f // البث المباشر بيرجّع مدة صغيرة (نافذة HLS) — مش فيلم
+
+    // تخطي المقدمة بذكاء لكل فيلم/مسلسل (نفس منطق ExoPlayer): نهاية مقدمة كل محتوى
+    // بتتعلّم وتتحفظ، وأول مرة اختيار مدة وظبط ±10 ثواني بعد القفز.
+    val introSec = remember { prefs.introSkip() }
+    var introDone by remember(channel.url) { mutableStateOf(false) }
+    var introAdjust by remember(channel.url) { mutableStateOf(false) }
+    var introMenu by remember(channel.url) { mutableStateOf(false) }
+    var introAdjustTick by remember(channel.url) { mutableIntStateOf(0) }
+    var learnedEnd by remember(channel.url) { mutableStateOf(prefs.introEndFor(channel)) }
+    val introTarget = (learnedEnd ?: (introSec * 1000L)) / 1000f
+    val introVisible = introSec > 0 && !introDone && isVod &&
+        pos in 1f..600f && pos < introTarget + 120f
+    fun seekIntroTo(targetSec: Float) {
+        val target = if (dur > 10f) targetSec.coerceIn(0f, dur - 5f) else targetSec.coerceAtLeast(0f)
+        engine.seekAbs(target.toDouble())
+        pos = target
+        learnedEnd = (target * 1000).toLong()
+        prefs.saveIntroEnd(channel, (target * 1000).toLong())
+        introDone = true
+        introMenu = false
+        introAdjust = true
+        introAdjustTick++
+        touch++
+    }
+    fun skipIntro() {
+        seekIntroTo(if (pos < introTarget - 2f) introTarget else pos + 30f)
+    }
+    LaunchedEffect(introAdjust, introAdjustTick) {
+        if (introAdjust) { delay(8_000); introAdjust = false }
+    }
 
     fun saveNow() {
         if (started != true || dur < 60f) return
@@ -258,7 +290,9 @@ fun MpvPlayerScreen(startIndex: Int, onBack: () -> Unit, onFail: () -> Unit) {
                 touch++
                 when (e.key) {
                     Key.DirectionCenter, Key.Enter, Key.MediaPlayPause, Key.Spacebar -> {
-                        if (controls || e.key == Key.MediaPlayPause) {
+                        if (introVisible && !controls && e.key != Key.MediaPlayPause) {
+                            skipIntro()
+                        } else if (controls || e.key == Key.MediaPlayPause) {
                             engine.setBool("pause", !paused)
                         } else {
                             controls = true
@@ -339,6 +373,45 @@ fun MpvPlayerScreen(startIndex: Int, onBack: () -> Unit, onFail: () -> Unit) {
                 },
                 onClose = { askRecord = false },
             )
+        }
+
+        if (introVisible || introAdjust) {
+            Column(
+                Modifier.align(Alignment.BottomEnd)
+                    .padding(end = 28.dp, bottom = if (controls) 150.dp else 36.dp),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (introMenu && introVisible) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(30, 45, 60, 85, 90, 120, 150).forEach { sec ->
+                            MpvPill(stringResource(R.string.set_intro_sec, sec)) { seekIntroTo(sec.toFloat()) }
+                        }
+                    }
+                }
+                if (introAdjust) {
+                    Row(
+                        Modifier.clip(CircleShape).background(androidx.compose.ui.graphics.Color(0xCC000000))
+                            .border(1.dp, GlassBorder, CircleShape)
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        MpvPill("-10") { seekIntroTo(pos - 10f) }
+                        Text(stringResource(R.string.player_intro_adjust), color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        MpvPill("+10") { seekIntroTo(pos + 10f) }
+                        MpvGoldPill(stringResource(R.string.player_intro_done)) { introAdjust = false }
+                    }
+                } else if (introVisible) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        MpvPill(if (introMenu) "✕" else "▾") { introMenu = !introMenu; touch++ }
+                        MpvGoldPill(
+                            if (learnedEnd != null) stringResource(R.string.player_skip_intro_plain)
+                            else stringResource(R.string.player_skip_intro, introSec),
+                        ) { skipIntro() }
+                    }
+                }
+            }
         }
 
         if (controls) {
@@ -430,4 +503,19 @@ private fun MpvIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, big: 
     ) {
         androidx.compose.material3.Icon(icon, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(if (big) 34.dp else 24.dp))
     }
+}
+
+@Composable
+private fun MpvGoldPill(text: String, onClick: () -> Unit) {
+    Text(
+        text,
+        color = Ink,
+        fontSize = 15.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(BrandBrush)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 22.dp, vertical = 12.dp),
+    )
 }

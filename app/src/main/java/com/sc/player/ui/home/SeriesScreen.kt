@@ -220,8 +220,10 @@ private fun EpisodeRow(ep: Episode, ch: Channel, onClick: () -> Unit) {
             )
         }
         Text(
-            if (com.sc.player.data.Premium.active) "⬇" else "🔒", color = TextMuted, fontSize = 18.sp,
-            modifier = Modifier.clickable { askQuality = true }.padding(6.dp),
+            (if (!com.sc.player.data.Premium.active) "🔒 " else "") + stringResource(R.string.dl_download_episode),
+            color = com.sc.player.ui.theme.Ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+            modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(com.sc.player.ui.theme.BrandBrush)
+                .clickable(role = Role.Button) { askQuality = true }.padding(horizontal = 14.dp, vertical = 9.dp),
         )
         Text("▶", color = Cyan, fontSize = 18.sp)
     }

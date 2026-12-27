@@ -3,6 +3,7 @@ package com.sc.player.ui.player
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Cast
@@ -544,16 +545,44 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
         poke()
     }
 
-    // تخطي مقدمة المسلسل: الزر بيظهر في أول 5 دقايق من الحلقة
+    // تخطي المقدمة بذكاء لكل فيلم/مسلسل: مش رقم ثابت للكل.
+    // نهاية مقدمة كل محتوى بتتعلّم وتتحفظ (حلقات نفس المسلسل بتشاركها)،
+    // وأول مرة بيبدأ من المدة الافتراضية مع اختيار مدة وظبط ±10 ثواني بعد القفز.
     val introSec = remember { prefs.introSkip() }
-    var introDone by remember(index) { mutableStateOf(false) }
-    val introVisible = introSec > 0 && !introDone && isVod && position in 3_000L..300_000L &&
-        channel.kind() == com.sc.player.data.Kind.Series && !cast.active
-    fun skipIntro() {
-        player.seekTo((player.currentPosition + introSec * 1000L).coerceIn(0L, duration))
-        position = player.currentPosition
+    var introDone by remember(channel.url) { mutableStateOf(false) }
+    var introAdjust by remember(channel.url) { mutableStateOf(false) }
+    var introMenu by remember(channel.url) { mutableStateOf(false) }
+    var introAdjustTick by remember(channel.url) { mutableIntStateOf(0) }
+    var learnedEnd by remember(channel.url) { mutableStateOf(prefs.introEndFor(channel)) }
+    val introTarget = learnedEnd ?: (introSec * 1000L)
+    val introVisible = introSec > 0 && !introDone && isVod && !cast.active &&
+        position in 1_000L..600_000L && position < introTarget + 120_000L
+    fun seekIntroTo(targetMs: Long) {
+        if (!player.isCurrentMediaItemSeekable) return
+        val d = player.duration.takeIf { it != androidx.media3.common.C.TIME_UNSET && it > 0 } ?: duration
+        val target = if (d > 10_000L) targetMs.coerceIn(0L, d - 5_000L) else targetMs.coerceAtLeast(0L)
+        player.seekTo(target)
+        position = target
+        learnedEnd = target
+        prefs.saveIntroEnd(channel, target)
         introDone = true
+        introMenu = false
+        introAdjust = true
+        introAdjustTick++
         poke()
+    }
+    fun skipIntro() {
+        // لو لسه قبل نهاية المقدمة: اقفز لنهايتها بالظبط. لو عدّيناها ولسه في المقدمة: +30ث.
+        val cur = player.currentPosition
+        seekIntroTo(if (cur < introTarget - 2_000L) introTarget else cur + 30_000L)
+    }
+    fun adjustIntro(deltaMs: Long) {
+        val target = (player.currentPosition + deltaMs).coerceAtLeast(0L)
+        seekIntroTo(target)
+    }
+    // شريط الظبط بيختفي لوحده بعد 8 ثواني من آخر ظبط
+    LaunchedEffect(introAdjust, introAdjustTick) {
+        if (introAdjust) { delay(8_000); introAdjust = false }
     }
     val focus = remember { FocusRequester() }
     LaunchedEffect(showList) { if (!showList) runCatching { focus.requestFocus() } }
@@ -835,9 +864,47 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
             }
         }
 
-        if (introVisible && !inPip) {
-            Box(Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = 120.dp)) {
-                PillButton(stringResource(R.string.player_skip_intro, introSec), primary = true) { skipIntro() }
+        if ((introVisible || introAdjust) && !inPip) {
+            Column(
+                Modifier.align(Alignment.BottomEnd)
+                    .padding(end = 28.dp, bottom = if (controls) 176.dp else 36.dp),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (introMenu && introVisible) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(30, 45, 60, 85, 90, 120, 150).forEach { sec ->
+                            PillButton(stringResource(R.string.set_intro_sec, sec)) { seekIntroTo(sec * 1000L) }
+                        }
+                    }
+                }
+                if (introAdjust) {
+                    Row(
+                        Modifier.clip(RoundedCornerShape(24.dp))
+                            .background(Color(0xCC000000))
+                            .border(1.dp, GlassBorder, RoundedCornerShape(24.dp))
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PillButton("-10") { adjustIntro(-10_000L) }
+                        Text(
+                            stringResource(R.string.player_intro_adjust),
+                            color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        )
+                        PillButton("+10") { adjustIntro(10_000L) }
+                        PillButton(stringResource(R.string.player_intro_done), primary = true) { introAdjust = false }
+                    }
+                } else if (introVisible) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        PillButton(if (introMenu) "✕" else "▾") { introMenu = !introMenu; poke() }
+                        PillButton(
+                            if (learnedEnd != null) stringResource(R.string.player_skip_intro_plain)
+                            else stringResource(R.string.player_skip_intro, introSec),
+                            primary = true,
+                        ) { skipIntro() }
+                    }
+                }
             }
         }
         if (numberBuffer.isNotEmpty() && !inPip) {

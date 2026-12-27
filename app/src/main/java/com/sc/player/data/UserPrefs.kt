@@ -238,11 +238,38 @@ class UserPrefs(context: Context) {
         sp.edit().putInt("player_engine", v).apply()
     }
 
-    /** مدة تخطي مقدمة المسلسل بالثواني (0 = الزر مقفول). */
+    /** المدة الافتراضية لتخطي المقدمة بالثواني (0 = الزر مقفول). دي نقطة البداية بس:
+     *  أول ما المستخدم يظبط التخطي لفيلم/مسلسل معين، نهاية مقدمته بتتحفظ لوحدها
+     *  (introEndFor) وبعد كده التخطي بيروح لنهايتها بالظبط، مش رقم ثابت للكل. */
     fun introSkip(): Int = sp.getInt("intro_skip", 85).coerceIn(0, 300)
 
     fun setIntroSkip(sec: Int) {
         sp.edit().putInt("intro_skip", sec).apply()
+    }
+
+    /** مفتاح ثابت للمحتوى: حلقات نفس المسلسل بتشارك نفس المفتاح (من غير رقم الحلقة)،
+     *  والفيلم بمفتاحه، فمدة مقدمة كل مسلسل/فيلم بتتعلّم مرة وتتطبق على باقي الحلقات. */
+    private fun introKey(ch: Channel): String {
+        var base = ch.name.lowercase()
+        base = base.replace(Regex("\\[[^\\]]*\\]|\\([^)]*\\)"), " ")
+        base = base.replace(Regex("\\bs\\d{1,2}\\s*e\\d{1,3}\\b"), " ")
+        base = base.replace(Regex("\\b\\d{1,2}x\\d{1,3}\\b"), " ")
+        base = base.replace(Regex("\\b(episode|ep|season)\\s*\\d+\\b"), " ")
+        base = base.replace(Regex("(الحلقة|حلقة|الموسم|موسم)\\s*\\d+"), " ")
+        base = base.replace(Regex("\\b(2160p|1080p|720p|480p|360p|4k|fhd|hd|sd)\\b"), " ")
+        base = base.replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim().replace(Regex("\\s+"), " ")
+        if (base.isEmpty()) base = ch.url.lowercase()
+        val raw = ch.kind().name + "|" + ch.group.lowercase().trim() + "|" + base
+        return "intro_end_" + MessageDigest.getInstance("SHA-256").digest(raw.toByteArray())
+            .joinToString("") { "%02x".format(it) }.take(24)
+    }
+
+    /** نهاية مقدمة المحتوى ده بالمللي ثانية لو اتعلّمت قبل كده، أو null. */
+    fun introEndFor(ch: Channel): Long? =
+        sp.getLong(introKey(ch), 0L).takeIf { it in 5_000L..900_000L }
+
+    fun saveIntroEnd(ch: Channel, endMs: Long) {
+        if (endMs in 5_000L..900_000L) sp.edit().putLong(introKey(ch), endMs).apply()
     }
 
     fun restoreDefaults() {
