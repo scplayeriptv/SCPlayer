@@ -406,11 +406,10 @@ private fun DeviceRow(
             )
             Text(
                 value, color = WelcomeCream,
-                fontSize = if (compact) 19.sp else 22.sp,
+                fontSize = if (compact) 16.sp else 18.sp,
                 lineHeight = if (compact) 24.sp else 28.sp,
                 fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace,
-                letterSpacing = 1.sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
             )
         }
         Box(

@@ -64,13 +64,13 @@ fun LockScreen(onRetry: () -> Unit) {
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                "للتفعيل ادخل على موقع/لوحة التحكم واستخدم الـ MAC والـ Device Key دول",
+                "استخدم بيانات الجهاز التالية لإتمام التفعيل",
                 color = Color(0xFFB8B2A7), fontSize = 15.sp, textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(20.dp))
-            CodeBox("MAC الجهاز", mac)
+            CodeBox("MAC Device", mac)
             Spacer(Modifier.height(10.dp))
-            CodeBox("Device Key", key)
+            CodeBox("PIN Device", key)
             Spacer(Modifier.height(22.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(

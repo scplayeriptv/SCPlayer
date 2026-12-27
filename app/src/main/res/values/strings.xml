@@ -451,7 +451,7 @@
     <string name="rec_sched_set">Scheduled. The app records this programme automatically (starts 1 min early, ends 3 min late). Keep the device on and the app allowed to run in the background.</string>
     <string name="rec_sched_title">Scheduled recordings</string>
     <string name="premium_title">Activation required</string>
-    <string name="premium_desc">Downloads &amp; recording are premium features. Send this device code (MAC) to the app owner to activate them.</string>
+    <string name="premium_desc">Downloads &amp; recording are SC Player Pro features.</string>
     <string name="premium_copy">Copy code</string>
     <string name="premium_copied">Code copied</string>
     <string name="premium_recheck">I\'ve been activated — check again</string>

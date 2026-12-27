@@ -54,17 +54,12 @@ fun DeviceCodesCard(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
-            "بيانات تفعيل الجهاز",
+            "بيانات الجهاز",
             color = Gold, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 21.sp,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
-        CodeRow("MAC الجهاز", mac) { copy(ctx, "MAC", mac) }
-        CodeRow("PIN / Device Key", pin) { copy(ctx, "PIN", pin) }
-        Text(
-            "التفعيل من موقع/لوحة التحكم باستخدام البيانات دي",
-            color = TextMuted, fontSize = 13.sp, lineHeight = 17.sp,
-            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-        )
+        CodeRow("MAC Device", mac) { copy(ctx, "MAC", mac) }
+        CodeRow("PIN Device", pin) { copy(ctx, "PIN", pin) }
     }
 }
 
@@ -81,12 +76,12 @@ private fun CodeRow(label: String, value: String, onCopy: () -> Unit) {
         Text(
             label, color = TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold,
             lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(96.dp),
+            modifier = Modifier.width(84.dp),
         )
         Text(
-            value, color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
+            value, color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
             fontFamily = FontFamily.Monospace, lineHeight = 22.sp,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
             modifier = Modifier.weight(1f),
         )
         Box(

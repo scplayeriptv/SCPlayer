@@ -74,11 +74,6 @@ fun AccountScreen(playlistId: String) {
                     Text("حسابي", color = TextMain, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 28.sp)
                     Text("Account", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold, lineHeight = 16.sp)
                 }
-                Box(Modifier.weight(1f))
-                Text(
-                    "التفعيل من موقع/لوحة التحكم",
-                    color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                )
             }
             AccountCard(playlistId, Modifier.fillMaxWidth().weight(1f), fillHeight = true)
         }
@@ -124,12 +119,14 @@ fun AccountCard(playlistId: String, modifier: Modifier = Modifier, fillHeight: B
         }
         else -> "—"
     }
-    val rows = listOf(
+    val deviceRows = listOf(
+        AccountRowData("MAC Device", mac, true, "MAC"),
+        AccountRowData("PIN Device", pin, true, "PIN"),
+    )
+    val customerRows = listOf(
         AccountRowData("كود التفعيل — Active Code", activeCode, true, "Active Code"),
         AccountRowData("حالة الاشتراك", statusText, false, null),
         AccountRowData("تاريخ الانتهاء — Expire Date", expireText, false, null),
-        AccountRowData("MAC Address", mac, true, "MAC"),
-        AccountRowData("PIN / Device Key", pin, true, "PIN"),
         AccountRowData("القائمة الحالية", playlistName, false, null),
         AccountRowData("إصدار التطبيق — Version", version, false, null),
     )
@@ -146,43 +143,52 @@ fun AccountCard(playlistId: String, modifier: Modifier = Modifier, fillHeight: B
             if (twoCols) {
                 Row(
                     Modifier.fillMaxWidth().then(if (fillHeight) Modifier.weight(1f) else Modifier),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
+                    // قسم بيانات الجهاز
                     Column(
                         Modifier.weight(1f).then(if (fillHeight) Modifier.fillMaxHeight() else Modifier),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        rows.take(4).forEach { r ->
-                            InfoRow(r.label, r.value, r.mono, if (fillHeight) Modifier.weight(1f) else Modifier) {
-                                r.copyLabel?.let { copy(ctx, it, r.value) }
-                            }
-                        }
-                    }
-                    Column(
-                        Modifier.weight(1f).then(if (fillHeight) Modifier.fillMaxHeight() else Modifier),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        rows.drop(4).forEach { r ->
+                        SectionTitle("بيانات الجهاز")
+                        deviceRows.forEach { r ->
                             InfoRow(r.label, r.value, r.mono, if (fillHeight) Modifier.weight(1f) else Modifier) {
                                 r.copyLabel?.let { copy(ctx, it, r.value) }
                             }
                         }
                         Box(
-                            Modifier.fillMaxWidth().then(if (fillHeight) Modifier.weight(1f) else Modifier),
+                            Modifier.fillMaxWidth().then(if (fillHeight) Modifier.weight(1.4f) else Modifier),
                             contentAlignment = Alignment.Center,
-                        ) { ActivationQr(88.dp) }
+                        ) { ActivationQr(96.dp) }
+                    }
+                    // قسم حساب العميل
+                    Column(
+                        Modifier.weight(1f).then(if (fillHeight) Modifier.fillMaxHeight() else Modifier),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SectionTitle("حساب العميل")
+                        customerRows.forEach { r ->
+                            InfoRow(r.label, r.value, r.mono, if (fillHeight) Modifier.weight(1f) else Modifier) {
+                                r.copyLabel?.let { copy(ctx, it, r.value) }
+                            }
+                        }
                     }
                 }
             } else {
-                rows.forEach { r ->
+                SectionTitle("بيانات الجهاز")
+                deviceRows.forEach { r ->
                     InfoRow(r.label, r.value, r.mono, if (fillHeight) Modifier.weight(1f) else Modifier) {
                         r.copyLabel?.let { copy(ctx, it, r.value) }
                     }
                 }
-            }
-            if (!twoCols) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     ActivationQr(84.dp)
+                }
+                SectionTitle("حساب العميل")
+                customerRows.forEach { r ->
+                    InfoRow(r.label, r.value, r.mono, if (fillHeight) Modifier.weight(1f) else Modifier) {
+                        r.copyLabel?.let { copy(ctx, it, r.value) }
+                    }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -211,7 +217,12 @@ fun AccountCard(playlistId: String, modifier: Modifier = Modifier, fillHeight: B
     }
 }
 
-/** صف واحد: عنوان ثابت العرض + قيمة + زر نسخ، من غير أي تداخل. */
+/** صف واحد: عنوان فوق وقيمة كاملة تحته + نسخ، من غير قص ولا تداخل. */
+@Composable
+private fun SectionTitle(text: String) {
+    Text(text, color = Gold, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 20.sp, maxLines = 1)
+}
+
 @Composable
 private fun InfoRow(
     label: String,
@@ -221,32 +232,36 @@ private fun InfoRow(
     onCopy: () -> Unit,
 ) {
     val hasCopy = label.contains("Active Code") || label.startsWith("MAC") || label.startsWith("PIN")
-    Row(
-        modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(12.dp))
+    Column(
+        modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp))
             .background(Color.White.copy(alpha = 0.06f))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            label, color = TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-            lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(118.dp),
+            label, color = TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+            lineHeight = 14.sp, maxLines = 1,
         )
-        Text(
-            value, color = TextMain, fontSize = if (mono) 17.sp else 15.sp,
-            fontWeight = FontWeight.ExtraBold, lineHeight = 20.sp,
-            fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (hasCopy) {
-            Box(
-                Modifier.clip(RoundedCornerShape(50)).background(Gold.copy(alpha = 0.16f))
-                    .border(1.dp, Gold.copy(alpha = 0.55f), RoundedCornerShape(50))
-                    .clickable(onClick = onCopy)
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
-            ) { Text("نسخ", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                value, color = TextMain, fontSize = if (mono) 16.sp else 15.sp,
+                fontWeight = FontWeight.ExtraBold, lineHeight = 20.sp,
+                fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
+                maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
+                modifier = Modifier.weight(1f),
+            )
+            if (hasCopy) {
+                Box(
+                    Modifier.clip(RoundedCornerShape(50)).background(Gold.copy(alpha = 0.16f))
+                        .border(1.dp, Gold.copy(alpha = 0.55f), RoundedCornerShape(50))
+                        .clickable(onClick = onCopy)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                ) { Text("نسخ", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+            }
         }
     }
 }

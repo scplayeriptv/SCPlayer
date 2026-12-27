@@ -440,7 +440,7 @@
     <string name="rec_sched_set">تم الجدولة. التطبيق هيسجّل البرنامج لوحده (يبدأ قبله بدقيقة وينتهي بعده بـ 3 دقايق). سيب الجهاز شغّال والتطبيق مسموح له يشتغل في الخلفية.</string>
     <string name="rec_sched_title">التسجيلات المجدولة</string>
     <string name="premium_title">محتاج تفعيل</string>
-    <string name="premium_desc">التحميل والتسجيل ميزات مدفوعة. ابعت كود الجهاز (الماك) ده لصاحب التطبيق علشان يفعّلها.</string>
+    <string name="premium_desc">التحميل والتسجيل من مزايا SC Player Pro.</string>
     <string name="premium_copy">نسخ الكود</string>
     <string name="premium_copied">تم نسخ الكود</string>
     <string name="premium_recheck">اتفعّلت — افحص تاني</string>
