@@ -87,7 +87,6 @@ fun AccountCard(playlistId: String, modifier: Modifier = Modifier, fillHeight: B
     LaunchedEffect(Unit) { Activation.check(ctx) }
     val mac = remember { Activation.mac(ctx) }
     val pin = remember { Activation.deviceKey(ctx) }
-    val activeCode = remember { Activation.activeCode(ctx) }
     val playlistName = remember(playlistId) {
         PlaylistRepository(ctx.applicationContext).playlists()
             .firstOrNull { it.id == playlistId }?.name.orEmpty().ifBlank { "—" }
@@ -124,7 +123,6 @@ fun AccountCard(playlistId: String, modifier: Modifier = Modifier, fillHeight: B
         AccountRowData("PIN Device", pin, true, "PIN"),
     )
     val customerRows = listOf(
-        AccountRowData("كود التفعيل — Active Code", activeCode, true, "Active Code"),
         AccountRowData("حالة الاشتراك", statusText, false, null),
         AccountRowData("تاريخ الانتهاء — Expire Date", expireText, false, null),
         AccountRowData("القائمة الحالية", playlistName, false, null),
@@ -157,7 +155,7 @@ fun AccountCard(playlistId: String, modifier: Modifier = Modifier, fillHeight: B
                             }
                         }
                         Box(
-                            Modifier.fillMaxWidth().then(if (fillHeight) Modifier.weight(1.4f) else Modifier),
+                            Modifier.fillMaxWidth().then(if (fillHeight) Modifier.weight(2f) else Modifier),
                             contentAlignment = Alignment.Center,
                         ) { ActivationQr(96.dp) }
                     }
@@ -196,7 +194,7 @@ fun AccountCard(playlistId: String, modifier: Modifier = Modifier, fillHeight: B
                     Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(50))
                         .background(Brush.horizontalGradient(listOf(Gold, Gold2)))
                         .clickable {
-                            copy(ctx, "بيانات التفعيل", "Active Code: $activeCode\nMAC: $mac\nPIN: $pin")
+                            copy(ctx, "بيانات التفعيل", "MAC Device: $mac\nPIN Device: $pin")
                         },
                     contentAlignment = Alignment.Center,
                 ) { Text("نسخ بيانات التفعيل", color = Color(0xFF3A2400), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
@@ -241,7 +239,7 @@ private fun InfoRow(
     modifier: Modifier = Modifier,
     onCopy: () -> Unit,
 ) {
-    val hasCopy = label.contains("Active Code") || label.startsWith("MAC") || label.startsWith("PIN")
+    val hasCopy = label.startsWith("MAC") || label.startsWith("PIN")
     Column(
         modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp))
             .background(Color.White.copy(alpha = 0.06f))

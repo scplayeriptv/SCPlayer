@@ -76,7 +76,7 @@ fun LockScreen(onRetry: () -> Unit) {
                 OutlinedButton(
                     onClick = {
                         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        cm.setPrimaryClip(ClipData.newPlainText("SC Player", "MAC: $mac\nDevice Key: $key"))
+                        cm.setPrimaryClip(ClipData.newPlainText("SC Player", "MAC Device: $mac\nPIN Device: $key"))
                         Toast.makeText(ctx, "تم النسخ", Toast.LENGTH_SHORT).show()
                     },
                     shape = RoundedCornerShape(14.dp),

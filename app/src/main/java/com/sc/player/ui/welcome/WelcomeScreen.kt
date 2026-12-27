@@ -105,7 +105,6 @@ fun WelcomeScreen(
     LaunchedEffect(Unit) { Activation.check(ctx) }
     val mac = remember { Activation.mac(ctx) }
     val pin = remember { Activation.deviceKey(ctx) }
-    val activeCode = remember { Activation.activeCode(ctx) }
     val daysLeft = Activation.effectiveDaysLeft(ctx)
     val trialButton = when {
         Activation.state == Activation.State.ACTIVE -> "اشتراكك مفعّل — أضف قائمتك وابدأ"
@@ -134,7 +133,7 @@ fun WelcomeScreen(
                     ) {
                         IdentityPanel(compact, Modifier.weight(1.3f).fillMaxHeight())
                         ActivationPanel(
-                            mac, pin, activeCode, trialButton, compact,
+                            mac, pin, trialButton, compact,
                             onAddXtream, onAddM3u, onSettings, checkingUpdate, ::checkUpdateNow,
                             Modifier.weight(1f).fillMaxHeight(),
                         )
@@ -149,7 +148,7 @@ fun WelcomeScreen(
                 ) {
                     IdentityPanel(compact = false, Modifier.fillMaxWidth().widthIn(max = 560.dp))
                     ActivationPanel(
-                        mac, pin, activeCode, trialButton, compact = false,
+                        mac, pin, trialButton, compact = false,
                         onAddXtream, onAddM3u, onSettings, checkingUpdate, ::checkUpdateNow,
                         Modifier.fillMaxWidth().widthIn(max = 560.dp),
                     )
@@ -247,7 +246,6 @@ private fun IdentityPanel(compact: Boolean, modifier: Modifier = Modifier) {
 private fun ActivationPanel(
     mac: String,
     pin: String,
-    activeCode: String,
     trialButton: String,
     compact: Boolean,
     onAddXtream: () -> Unit,
@@ -328,7 +326,7 @@ private fun ActivationPanel(
             OutlineButton("إضافة Xtream", Modifier.weight(1f), onAddXtream)
             OutlineButton("إضافة M3U", Modifier.weight(1f), onAddM3u)
             OutlineButton("نسخ بياناتي", Modifier.weight(1f)) {
-                copyText(ctx, "بيانات التفعيل", "Active Code: $activeCode\nMAC: $mac\nPIN: $pin")
+                copyText(ctx, "بيانات التفعيل", "MAC Device: $mac\nPIN Device: $pin")
             }
         }
         Box(Modifier.height(8.dp))
