@@ -37,7 +37,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sc.player.data.Activation
-import com.sc.player.data.PlaylistRepository
 import com.sc.player.ui.theme.SCLogo
 import com.sc.player.ui.theme.TextMain
 import com.sc.player.ui.theme.TextMuted
@@ -87,14 +86,6 @@ fun AccountCard(playlistId: String, modifier: Modifier = Modifier, fillHeight: B
     LaunchedEffect(Unit) { Activation.check(ctx) }
     val mac = remember { Activation.mac(ctx) }
     val pin = remember { Activation.deviceKey(ctx) }
-    val playlistName = remember(playlistId) {
-        PlaylistRepository(ctx.applicationContext).playlists()
-            .firstOrNull { it.id == playlistId }?.name.orEmpty().ifBlank { "—" }
-    }
-    val version = remember {
-        runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }
-            .getOrNull().orEmpty().ifBlank { "—" }
-    }
     // تاريخ الانتهاء الفعلي: من السيرفر، أو بداية التجربة + 7 أيام (مش «—» أبدًا)
     val expiresAt = Activation.effectiveExpiresAt(ctx)
     val daysLeft = Activation.effectiveDaysLeft(ctx)
@@ -125,8 +116,6 @@ fun AccountCard(playlistId: String, modifier: Modifier = Modifier, fillHeight: B
     val customerRows = listOf(
         AccountRowData("حالة الاشتراك", statusText, false, null),
         AccountRowData("تاريخ الانتهاء — Expire Date", expireText, false, null),
-        AccountRowData("القائمة الحالية", playlistName, false, null),
-        AccountRowData("إصدار التطبيق — Version", version, false, null),
     )
     val shape = RoundedCornerShape(20.dp)
     BoxWithConstraints(
@@ -169,11 +158,13 @@ fun AccountCard(playlistId: String, modifier: Modifier = Modifier, fillHeight: B
                     ) {
                         SectionTitle("حساب العميل", compact)
                         customerRows.forEach { r ->
-                            InfoRow(r.label, r.value, r.mono, compact) {
+                            InfoRow(
+                                r.label, r.value, r.mono, compact,
+                                modifier = if (fillHeight) Modifier.weight(1f) else Modifier,
+                            ) {
                                 r.copyLabel?.let { copy(ctx, it, r.value) }
                             }
                         }
-                        if (fillHeight) Box(Modifier.weight(1f))
                     }
                 }
             } else {
@@ -241,11 +232,12 @@ private fun InfoRow(
     value: String,
     mono: Boolean,
     compact: Boolean = false,
+    modifier: Modifier = Modifier,
     onCopy: () -> Unit,
 ) {
     val hasCopy = label.startsWith("MAC") || label.startsWith("PIN")
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+        modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
             .background(Color.White.copy(alpha = 0.06f))
             .padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 7.dp),
         verticalArrangement = Arrangement.Center,
