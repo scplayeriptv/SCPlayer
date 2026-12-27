@@ -163,6 +163,7 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
     var replay by remember { mutableStateOf<com.sc.player.data.CatchUpItem?>(null) }
     var showCatchUp by remember { mutableStateOf(false) }
     var showRecord by remember { mutableStateOf(false) }
+    var askQuality by remember { mutableStateOf(false) }
     var showLock by remember { mutableStateOf(false) }
     var stats by remember { mutableStateOf("") }
 
@@ -734,6 +735,9 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
                         RoundButton(androidx.compose.material.icons.Icons.Filled.History, stringResource(R.string.catchup_title)) { showCatchUp = true; poke() }
                         RoundButton(if (com.sc.player.data.Premium.active) androidx.compose.material.icons.Icons.Filled.FiberManualRecord else androidx.compose.material.icons.Icons.Filled.Lock, stringResource(R.string.dl_record), tint = if (com.sc.player.data.Premium.active) Color(0xFFEF5350) else Color.White) { showRecord = true; poke() }
                     }
+                    if (isVod || channel.kind() != com.sc.player.data.Kind.Live) {
+                        RoundButton(if (com.sc.player.data.Premium.active) androidx.compose.material.icons.Icons.Filled.Download else androidx.compose.material.icons.Icons.Filled.Lock, stringResource(R.string.dl_download_movie), tint = Color(0xFFFFC94D)) { askQuality = true; poke() }
+                    }
                     RoundButton(androidx.compose.material.icons.Icons.Filled.Timer, stringResource(R.string.sleep_title)) { showSleep = true; poke() }
                     if (cast.supported) {
                         RoundButton(androidx.compose.material.icons.Icons.Filled.Cast, stringResource(R.string.cast_title)) { showCast = true; poke() }
@@ -866,6 +870,16 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
         )
     }
 
+    if (askQuality && !inPip) {
+        com.sc.player.ui.downloads.QualityDialog(
+            onPick = { h ->
+                val added = com.sc.player.data.Downloads.enqueue(ctx, channel.name, channel.url, channel.logo, 0, 0, h)
+                android.widget.Toast.makeText(ctx, if (added) R.string.dl_added else R.string.dl_exists, android.widget.Toast.LENGTH_SHORT).show()
+                askQuality = false
+            },
+            onClose = { askQuality = false },
+        )
+    }
     if (showRecord && !inPip) {
         com.sc.player.ui.downloads.RecordDialog(
             onPick = { m ->

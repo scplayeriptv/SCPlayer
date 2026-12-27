@@ -419,6 +419,9 @@
     <string name="dl_title">التحميلات</string>
     <string name="dl_empty">مفيش تحميلات أو تسجيلات لسه</string>
     <string name="dl_download">تحميل</string>
+    <string name="dl_download_movie">⬇ تحميل الفيلم</string>
+    <string name="dl_download_episode">⬇ تحميل</string>
+    <string name="dl_choose_quality">اختر جودة التحميل</string>
     <string name="dl_record">تسجيل</string>
     <string name="dl_added">اتضاف للتحميلات</string>
     <string name="dl_exists">موجود في التحميلات بالفعل</string>

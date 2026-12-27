@@ -222,19 +222,25 @@ private fun WidePalace(
                 ExpiryPill(playlistId, topBar = true)
                 Box(Modifier.weight(1f))
             }
-            // المسرح: نص يمين (RTL أول) + قوس كبير + بوابات أقسام
+            // المسرح المتوازن: عمود جانبي (أكمل المشاهدة فوق + صفها تحته بنفس العرض)
+            // قصاد بوابات الأقسام بكامل الارتفاع — مفيش فراغات ولا صف تايه على جنب
             Row(
                 Modifier.fillMaxWidth().weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(if (compact) 14.dp else 22.dp),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
-                HeroText(
-                    hero, poster, favs, compact, playlistId, playlistName, profile, onProfile,
-                    Modifier.weight(0.95f).fillMaxHeight(),
-                    onPlay = { onPlayRecent(0) }, onToggleFav = onToggleFav, onLive = { onOpen(Dest.LiveTv) },
-                )
+                Column(
+                    Modifier.weight(1.08f).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
+                ) {
+                    HeroText(
+                        hero, poster, favs, compact, playlistId, playlistName, profile, onProfile,
+                        Modifier.fillMaxWidth().weight(1f),
+                        onPlay = { onPlayRecent(0) }, onToggleFav = onToggleFav, onLive = { onOpen(Dest.LiveTv) },
+                    )
+                    ContinueRow(quick, compact, onPlayQuick, stretch = true)
+                }
                 Row(
-                    Modifier.weight(2.1f).fillMaxHeight(),
+                    Modifier.weight(2f).fillMaxHeight(),
                     horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 16.dp),
                 ) {
                     ArchPortal(stringResource(R.string.nav_live_tv), counts[Kind.Live], Icons.Filled.LiveTv, R.drawable.portal_live, live = true, compact = compact, locked = Kind.Live.name in lockedSections, modifier = Modifier.weight(1f).fillMaxHeight()) { onOpen(Dest.LiveTv) }
@@ -242,7 +248,6 @@ private fun WidePalace(
                     ArchPortal(stringResource(R.string.nav_series), counts[Kind.Series], Icons.Filled.VideoLibrary, R.drawable.portal_series, live = false, compact = compact, locked = Kind.Series.name in lockedSections, modifier = Modifier.weight(1f).fillMaxHeight()) { onOpen(Dest.Series) }
                 }
             }
-            ContinueRow(quick, compact, onPlayQuick)
             HorizontalDivider(color = PalaceLine, thickness = 1.dp)
             BottomBar(reloading, compact, onGuide, onPro, onOpen, onDownloads, onReload, onExit)
         }
@@ -343,119 +348,116 @@ private fun HeroText(
         modifier.clip(RoundedCornerShape(20.dp)).background(PalacePanel)
             .border(1.dp, PalaceLine, RoundedCornerShape(20.dp)),
     ) {
-    // المحتوى بيتصغّر على قد الارتفاع المتاح فعلًا؛ قبل كده كان أطول من الكارت
-    // فبيفيض فوق وتحت ويتخربط مع باقي الشاشة
-    val short = maxHeight < 250.dp
-    val tiny = maxHeight < 185.dp
-    Column(
-        Modifier.fillMaxSize().padding(if (compact) 10.dp else 18.dp),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        // بانر صورة دايمًا: بوستر الفيلم/المسلسل، أو مشهد البث مع لوجو القناة في النص
-        if (!tiny) Box(
-            Modifier.fillMaxWidth().height(if (short) 40.dp else if (compact) 52.dp else 96.dp)
-                .clip(RoundedCornerShape(14.dp)).background(Color(0xFF16130C)),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (poster != null) {
-                AsyncImage(
-                    model = imageUrlCandidates(poster).firstOrNull(), contentDescription = null,
-                    contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                Image(
-                    painter = painterResource(R.drawable.portal_live), contentDescription = null,
-                    contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-                )
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
-                // من غير لوجو قناة صغير فوق الصورة: أيقونة تشغيل أنيقة بس
-                Box(
-                    Modifier.size(if (compact) 40.dp else 52.dp).clip(CircleShape)
-                        .background(Color(0xB312100A)).border(1.dp, PalaceLine, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(if (compact) 22.dp else 28.dp))
-                }
-            }
-        }
-        if (!tiny) Spacer(Modifier.height(if (compact) 7.dp else 12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFFE12D41)))
-            Text(
-                if (hero != null) stringResource(R.string.continue_watching) else stringResource(R.string.tagline),
-                color = PremiumGold, fontSize = if (compact) 12.sp else 15.sp,
-                maxLines = 1, fontWeight = FontWeight.Bold,
+    val bounded = maxHeight != androidx.compose.ui.unit.Dp.Infinity
+    val tiny = bounded && maxHeight < 175.dp
+    Box(Modifier.fillMaxWidth().then(if (bounded) Modifier.fillMaxHeight() else Modifier.height(252.dp))) {
+        // صورة تملأ الكارت كله: بوستر فيلم/مسلسل، أو مشهد البث (مش لوجو قناة)
+        if (poster != null) {
+            AsyncImage(
+                model = imageUrlCandidates(poster).firstOrNull(), contentDescription = null,
+                contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Image(
+                painter = painterResource(R.drawable.portal_live), contentDescription = null,
+                contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
             )
         }
-        Text(
-            hero?.name ?: "SC Player",
-            color = TextMain, fontSize = if (compact) 19.sp else 34.sp, fontWeight = FontWeight.ExtraBold,
-            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-            lineHeight = if (compact) 24.sp else 42.sp,
-            modifier = Modifier.padding(top = 6.dp),
+        // تعتيم متدرج: فوق خفيف للعنوان، وتحت تقيل عشان النص والزرار يبانوا
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(Color(0x8C000000), Color(0x26000000), Color(0x73000000), Color(0xF2000000)),
+                ),
+            ),
         )
-        if (!tiny && !hero?.group.isNullOrBlank()) {
-            Text(hero!!.group, color = TextMuted, fontSize = if (compact) 13.sp else 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
-        }
-        if (progress != null && progress in 0.02f..0.98f) {
-            Row(Modifier.fillMaxWidth().padding(top = if (compact) 8.dp else 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val shownProgress by animateFloatAsState(progress, tween(500), label = "heroProgress")
-                Box(Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.25f))) {
-                    Box(Modifier.fillMaxWidth(shownProgress).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(PremiumGold))
-                }
-                Text("${(progress * 100).toInt()}%", color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Column(
+            Modifier.fillMaxSize().padding(if (compact) 12.dp else 18.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFFE12D41)))
+                Text(
+                    if (hero != null) stringResource(R.string.continue_watching) else stringResource(R.string.tagline),
+                    color = PremiumGold, fontSize = if (compact) 12.sp else 15.sp,
+                    maxLines = 1, fontWeight = FontWeight.Bold,
+                )
+                if (showPill) Text(
+                    stringResource(R.string.home_playlist, playlistName), color = Color.White.copy(alpha = 0.75f),
+                    fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
             }
-        }
-        Row(Modifier.padding(top = if (compact) 10.dp else 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            var focused by remember { mutableStateOf(false) }
-            val shape = RoundedCornerShape(30.dp)
-            Row(
-                Modifier
-                    .onFocusChanged { focused = it.isFocused }
-                    .clip(shape)
-                    .background(Brush.horizontalGradient(listOf(Color(0xFFE8C877), Color(0xFFB98A2E))))
-                    .border(if (focused) 2.5.dp else 0.dp, if (focused) Color.White else Color.Transparent, shape)
-                    .clickable(role = Role.Button, onClick = if (hero != null) onPlay else onLive)
-                    .padding(horizontal = if (compact) 20.dp else 28.dp, vertical = if (compact) 9.dp else 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color(0xFF1A1206), modifier = Modifier.size(22.dp))
-                Text(stringResource(R.string.dl_play), color = Color(0xFF1A1206), fontSize = if (compact) 14.sp else 17.sp, maxLines = 1, softWrap = false, fontWeight = FontWeight.ExtraBold)
-            }
-            if (hero != null) {
-                val fav = hero.url in favs
-                var favFocused by remember { mutableStateOf(false) }
-                Box(
-                    Modifier
-                        .size(if (compact) 40.dp else 48.dp)
-                        .onFocusChanged { favFocused = it.isFocused }
-                        .clip(CircleShape)
-                        .background(PalacePanel)
-                        .border(if (favFocused) 2.dp else 1.dp, if (favFocused) Color.White else PalaceLine, CircleShape)
-                        .clickable(role = Role.Button) { onToggleFav(hero.url) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        if (fav) Icons.Filled.Star else Icons.Filled.StarBorder,
-                        contentDescription = stringResource(R.string.favorites),
-                        tint = PremiumGold, modifier = Modifier.size(23.dp),
+            Column {
+                Text(
+                    hero?.name ?: "SC Player",
+                    color = TextMain, fontSize = if (tiny) 18.sp else if (compact) 21.sp else 32.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = if (tiny) 1 else 2, overflow = TextOverflow.Ellipsis,
+                    lineHeight = if (tiny) 22.sp else if (compact) 26.sp else 38.sp,
+                )
+                if (!hero?.group.isNullOrBlank()) {
+                    Text(
+                        hero!!.group, color = Color.White.copy(alpha = 0.8f),
+                        fontSize = if (compact) 12.sp else 15.sp, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp),
                     )
                 }
-            }
-        }
-        if (showPill && !short) {
-            Row(
-                Modifier.padding(top = if (compact) 10.dp else 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(
-                    stringResource(R.string.home_playlist, playlistName), color = TextMuted,
-                    fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 180.dp),
-                )
-                ProfileChip(profile, onProfile, Modifier.widthIn(max = 140.dp))
+                if (progress != null && progress in 0.02f..0.98f) {
+                    Row(Modifier.fillMaxWidth().padding(top = if (compact) 7.dp else 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val shownProgress by animateFloatAsState(progress, tween(500), label = "heroProgress")
+                        Box(Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.25f))) {
+                            Box(Modifier.fillMaxWidth(shownProgress).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(PremiumGold))
+                        }
+                        Text("${(progress * 100).toInt()}%", color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(top = if (compact) 9.dp else 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    var focused by remember { mutableStateOf(false) }
+                    val shape = RoundedCornerShape(30.dp)
+                    Row(
+                        Modifier
+                            .onFocusChanged { focused = it.isFocused }
+                            .clip(shape)
+                            .background(Brush.horizontalGradient(listOf(Color(0xFFE8C877), Color(0xFFB98A2E))))
+                            .border(if (focused) 2.5.dp else 0.dp, if (focused) Color.White else Color.Transparent, shape)
+                            .clickable(role = Role.Button, onClick = if (hero != null) onPlay else onLive)
+                            .padding(horizontal = if (compact) 20.dp else 28.dp, vertical = if (compact) 9.dp else 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color(0xFF1A1206), modifier = Modifier.size(22.dp))
+                        Text(stringResource(R.string.dl_play), color = Color(0xFF1A1206), fontSize = if (compact) 14.sp else 17.sp, maxLines = 1, softWrap = false, fontWeight = FontWeight.ExtraBold)
+                    }
+                    if (hero != null) {
+                        val fav = hero.url in favs
+                        var favFocused by remember { mutableStateOf(false) }
+                        Box(
+                            Modifier
+                                .size(if (compact) 40.dp else 48.dp)
+                                .onFocusChanged { favFocused = it.isFocused }
+                                .clip(CircleShape)
+                                .background(Color(0xB312100A))
+                                .border(if (favFocused) 2.dp else 1.dp, if (favFocused) Color.White else PalaceLine, CircleShape)
+                                .clickable(role = Role.Button) { onToggleFav(hero.url) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                if (fav) Icons.Filled.Star else Icons.Filled.StarBorder,
+                                contentDescription = stringResource(R.string.favorites),
+                                tint = PremiumGold, modifier = Modifier.size(23.dp),
+                            )
+                        }
+                    }
+                    if (showPill) {
+                        Spacer(Modifier.weight(1f))
+                        ProfileChip(profile, onProfile, Modifier.widthIn(max = 132.dp))
+                    }
+                }
             }
         }
     }
@@ -628,7 +630,7 @@ private fun BarItem(label: String, icon: ImageVector, compact: Boolean, gold: Bo
  * لو مفيش تاريخ مشاهدة الصف بيختفي بسلاسة.
  */
 @Composable
-private fun ContinueRow(quick: List<Channel>, compact: Boolean, onPlayQuick: (Int) -> Unit) {
+private fun ContinueRow(quick: List<Channel>, compact: Boolean, onPlayQuick: (Int) -> Unit, stretch: Boolean = false) {
     AnimatedVisibility(
         visible = quick.isNotEmpty(),
         enter = fadeIn(tween(300)) + expandVertically(tween(300)),
@@ -645,12 +647,16 @@ private fun ContinueRow(quick: List<Channel>, compact: Boolean, onPlayQuick: (In
                     maxLines = 1,
                 )
             }
-            LazyRow(
-                Modifier.fillMaxWidth().padding(top = if (compact) 4.dp else 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                itemsIndexed(quick.take(18), key = { _, ch -> ch.url }) { i, ch ->
-                    ContinueCard(ch, compact, Modifier.animateItem()) { onPlayQuick(i) }
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(top = if (compact) 4.dp else 8.dp)) {
+                val shown = quick.take(18)
+                // عناصر قليلة تتمدد على عرض العمود كله بدل ما تتكوم على جنب وتسيب فراغ
+                val cardW = if (stretch && shown.size in 1..3) {
+                    ((maxWidth - 12.dp * (shown.size - 1)) / shown.size).coerceIn(88.dp, 168.dp)
+                } else if (compact) 88.dp else 118.dp
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    itemsIndexed(shown, key = { _, ch -> ch.url }) { i, ch ->
+                        ContinueCard(ch, compact, cardW, Modifier.animateItem()) { onPlayQuick(i) }
+                    }
                 }
             }
         }
@@ -658,7 +664,7 @@ private fun ContinueRow(quick: List<Channel>, compact: Boolean, onPlayQuick: (In
 }
 
 @Composable
-private fun ContinueCard(ch: Channel, compact: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun ContinueCard(ch: Channel, compact: Boolean, cardW: androidx.compose.ui.unit.Dp = if (compact) 88.dp else 118.dp, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val ctx = LocalContext.current
     // تقدم حقيقي محفوظ؛ بيتحسب من جديد كل ما الصف يتركّب (بعد الرجوع من المشغّل)
     val progress = remember(ch.url) { PositionStore(ctx).progress(ch.url) }
@@ -672,7 +678,6 @@ private fun ContinueCard(ch: Channel, compact: Boolean, modifier: Modifier = Mod
         label = "continueScale",
     )
     val shape = RoundedCornerShape(14.dp)
-    val cardW = if (compact) 88.dp else 118.dp
     Column(
         modifier
             .width(cardW)
@@ -684,7 +689,7 @@ private fun ContinueCard(ch: Channel, compact: Boolean, modifier: Modifier = Mod
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
     ) {
         Box(
-            Modifier.fillMaxWidth().height(if (compact) 48.dp else 118.dp)
+            Modifier.fillMaxWidth().height(if (compact) (cardW * 0.52f).coerceIn(48.dp, 72.dp) else 118.dp)
                 .background(Color(0xFF16130C)),
             contentAlignment = Alignment.Center,
         ) {

@@ -134,7 +134,7 @@ fun MovieDetailsScreen(
                         Modifier.fillMaxWidth(),
                         onClick = onPlay,
                     )
-                    CategoryChip((if (!com.sc.player.data.Premium.active) "🔒 " else "") + stringResource(R.string.dl_download), false) { askQuality = true }
+                    GradientButton((if (!com.sc.player.data.Premium.active) "🔒 " else "") + stringResource(R.string.dl_download_movie), Modifier.fillMaxWidth()) { askQuality = true }
                 }
             }
             if (similar.isNotEmpty()) {
@@ -174,7 +174,7 @@ private fun DetailActions(
             onClick = onPlay,
         )
     }
-    CategoryChip(stringResource(R.string.dl_download), false, onDownload)
+    GradientButton((if (!com.sc.player.data.Premium.active) "🔒 " else "") + stringResource(R.string.dl_download_movie), onClick = onDownload)
     CategoryChip(if (fav) stringResource(R.string.in_favorites) else stringResource(R.string.add_favorites), fav, onToggleFav)
     if (trailer.isNotBlank()) {
         CategoryChip(stringResource(R.string.det_trailer), false) {

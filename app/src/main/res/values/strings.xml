@@ -429,6 +429,9 @@
     <string name="dl_title">Downloads</string>
     <string name="dl_empty">No downloads or recordings yet</string>
     <string name="dl_download">Download</string>
+    <string name="dl_download_movie">⬇ Download movie</string>
+    <string name="dl_download_episode">⬇ Download</string>
+    <string name="dl_choose_quality">Choose download quality</string>
     <string name="dl_record">Record</string>
     <string name="dl_added">Added to downloads</string>
     <string name="dl_exists">Already in downloads</string>
