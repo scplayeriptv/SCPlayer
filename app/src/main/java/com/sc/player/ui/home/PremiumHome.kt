@@ -230,13 +230,13 @@ private fun WidePalace(
         val compact = maxHeight < 560.dp
         // شاشة واحدة كاملة من غير سكرول: ارتفاع البوابات بيتحسب من اللي
         // فاضل بعد الشريط العلوي وأكمل المشاهدة والشريط السفلي.
-        val reserve = (if (compact) 38.dp else 46.dp) +
-            (if (quick.isNotEmpty()) (if (compact) 116.dp else 168.dp) else 0.dp) +
-            (if (compact) 60.dp else 72.dp) + 22.dp
+        val reserve = (if (compact) 42.dp else 50.dp) +
+            (if (quick.isNotEmpty()) (if (compact) 118.dp else 170.dp) else 0.dp) +
+            (if (compact) 58.dp else 68.dp) + 30.dp
         val mainH = (maxHeight - reserve).coerceIn(138.dp, 372.dp)
         Column(
             Modifier.fillMaxSize()
-                .padding(horizontal = if (compact) 18.dp else 30.dp, vertical = if (compact) 6.dp else 12.dp),
+                .padding(horizontal = if (compact) 18.dp else 30.dp, vertical = if (compact) 5.dp else 10.dp),
             verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
         ) {
             // تنقل علوي نصي خفيف + براند + PRO
@@ -373,18 +373,38 @@ private fun HeroText(
     Column(
         modifier.clip(RoundedCornerShape(20.dp)).background(PalacePanel)
             .border(1.dp, PalaceLine, RoundedCornerShape(20.dp))
-            .padding(if (compact) 12.dp else 18.dp),
+            .padding(if (compact) 10.dp else 18.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        if (poster != null) {
-            AsyncImage(
-                model = imageUrlCandidates(poster).firstOrNull(), contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().height(if (compact) 58.dp else 104.dp)
-                    .clip(RoundedCornerShape(14.dp)),
-            )
-            Spacer(Modifier.height(if (compact) 8.dp else 12.dp))
+        // بانر صورة دايمًا: بوستر الفيلم/المسلسل، أو مشهد البث مع لوجو القناة في النص
+        Box(
+            Modifier.fillMaxWidth().height(if (compact) 52.dp else 96.dp)
+                .clip(RoundedCornerShape(14.dp)).background(Color(0xFF16130C)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (poster != null) {
+                AsyncImage(
+                    model = imageUrlCandidates(poster).firstOrNull(), contentDescription = null,
+                    contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Image(
+                    painter = painterResource(R.drawable.portal_live), contentDescription = null,
+                    contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                )
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)))
+                if (!hero?.logo.isNullOrBlank()) {
+                    AsyncImage(
+                        model = imageUrlCandidates(hero!!.logo!!).firstOrNull(), contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.height(if (compact) 34.dp else 56.dp).widthIn(max = 150.dp),
+                    )
+                } else {
+                    Icon(Icons.Filled.LiveTv, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(30.dp))
+                }
+            }
         }
+        Spacer(Modifier.height(if (compact) 7.dp else 12.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFFE12D41)))
             Text(
@@ -396,9 +416,9 @@ private fun HeroText(
         }
         Text(
             hero?.name ?: "SC Player",
-            color = TextMain, fontSize = if (compact) 22.sp else 40.sp, fontWeight = FontWeight.ExtraBold,
-            maxLines = 2, overflow = TextOverflow.Ellipsis,
-            lineHeight = if (compact) 27.sp else 48.sp,
+            color = TextMain, fontSize = if (compact) 19.sp else 34.sp, fontWeight = FontWeight.ExtraBold,
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+            lineHeight = if (compact) 24.sp else 42.sp,
             modifier = Modifier.padding(top = 6.dp),
         )
         if (!hero?.group.isNullOrBlank()) {
@@ -578,9 +598,10 @@ private fun BottomBar(
     onOpen: (Dest) -> Unit, onDownloads: () -> Unit, onReload: () -> Unit, onExit: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(PalacePanel)
+        Modifier.fillMaxWidth().height(if (compact) 54.dp else 64.dp)
+            .clip(RoundedCornerShape(18.dp)).background(PalacePanel)
             .border(1.dp, PalaceLine, RoundedCornerShape(18.dp))
-            .padding(horizontal = 6.dp, vertical = if (compact) 3.dp else 5.dp),
+            .padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically,
     ) {
         BarItem(stringResource(R.string.guide), Icons.Filled.CalendarMonth, compact) { onGuide() }
@@ -609,13 +630,13 @@ private fun BarItem(label: String, icon: ImageVector, compact: Boolean, gold: Bo
             .background(if (focused) Color.White.copy(alpha = 0.07f) else Color.Transparent)
             .border(if (focused) 1.5.dp else 0.dp, if (focused) PremiumGold else Color.Transparent, RoundedCornerShape(12.dp))
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-            .padding(horizontal = if (compact) 6.dp else 12.dp, vertical = if (compact) 3.dp else 6.dp),
+            .padding(horizontal = if (compact) 6.dp else 12.dp, vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
             icon, contentDescription = null,
             tint = if (gold || focused) PremiumGold else TextMuted,
-            modifier = Modifier.size(if (compact) 19.dp else 23.dp),
+            modifier = Modifier.size(if (compact) 18.dp else 22.dp),
         )
         Text(
             label, color = if (gold || focused) PremiumGold else TextMuted,
