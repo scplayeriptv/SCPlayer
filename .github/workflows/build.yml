@@ -61,12 +61,24 @@ jobs:
           OLD=$(gh release view latest --json name -q .name 2>/dev/null | grep -oE '[0-9]+$' || true)
           if [ -n "$OLD" ] && [ "$OLD" != "$NEW" ]; then
             mkdir -p old-assets
+            # الاحتفاظ بباتشات آخر 5 انتقالات (ترحيل من الإصدار السابق):
+            # اللي فاتته لحد 5 نسخ يطبّق سلسلة باتشات صغيرة ورا بعض بدل تنزيل كامل.
+            # 5 توازن معقول: تغطية أسابيع من التحديثات مقابل ~15 ملف باتش صغير في الـ release.
+            if gh release download latest -p '*.bsdiff' -D old-assets 2>/dev/null; then
+              for f in old-assets/*.bsdiff; do
+                [ -f "$f" ] || continue
+                FROM=$(basename "$f" | grep -oE '[0-9]+-to-' | grep -oE '^[0-9]+')
+                if [ -n "$FROM" ] && [ "$FROM" -ge $((NEW-5)) ]; then
+                  cp "$f" . && ASSETS="$ASSETS $(basename "$f")"
+                fi
+              done
+            fi
             if gh release download latest -p '*.apk' -D old-assets; then
               if python3 -m venv pv && pv/bin/pip install bsdiff4; then
                 make_patch() {
                   # $1 = ملف قديم, $2 = ملف جديد, $3 = اسم الباتش
                   if [ -f "$1" ] && pv/bin/python -c "import bsdiff4,sys; bsdiff4.file_diff(sys.argv[1],sys.argv[2],sys.argv[3])" "$1" "$2" "$3"; then
-                    ASSETS="$ASSETS $3"
+                    case " $ASSETS " in *" $3 "*) ;; *) ASSETS="$ASSETS $3" ;; esac
                   fi
                 }
                 # universal: الاسم القديم (توافق) + اسم النسخة الصريح، نفس المحتوى
