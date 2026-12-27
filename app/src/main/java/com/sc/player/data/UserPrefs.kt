@@ -164,10 +164,11 @@ class UserPrefs(context: Context) {
     }
 
     // ---- التشغيل ----
-    fun autoPlay(): Boolean = sp.getBoolean("auto_play", false)
+    // التشغيل التلقائي لآخر قناة ملغي نهائيًا بطلب مصطفى، حتى لو كان مفعّل قبل كده
+    fun autoPlay(): Boolean = false
 
     fun setAutoPlay(v: Boolean) {
-        sp.edit().putBoolean("auto_play", v).apply()
+        sp.edit().putBoolean("auto_play", false).apply()
     }
 
     fun hardwareDecoding(): Boolean = sp.getBoolean("hw_decoding", true)

@@ -398,12 +398,8 @@ private fun Shell(
         runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull().orEmpty()
     }
 
-    LaunchedEffect(needPick) {
-        if (!needPick && !com.sc.player.data.AutoPlaySession.handled) {
-            com.sc.player.data.AutoPlaySession.handled = true
-            if (prefs.autoPlay() && recents.isNotEmpty()) play(recents, 0)
-        }
-    }
+    // مفيش تشغيل تلقائي لآخر قناة عند الفتح نهائيًا (طلب مصطفى):
+    // الرئيسية تفتح هادية والمستخدم هو اللي يختار يشغّل إيه.
 
     BackHandler(enabled = dest != Dest.Home) { destName = Dest.Home.name }
     BackHandler(enabled = openSeries != null) { openSeries = null }
@@ -538,10 +534,10 @@ private fun Shell(
     val enterShift = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(destName, openSeries, openDetails) {
         enterAlpha.snapTo(0f)
-        enterShift.snapTo(26f)
+        enterShift.snapTo(0f)
         kotlinx.coroutines.coroutineScope {
             launch { enterAlpha.animateTo(1f, androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
-            launch { enterShift.animateTo(0f, androidx.compose.animation.core.tween(300, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+            launch { enterShift.animateTo(0f, androidx.compose.animation.core.tween(1)) }
         }
     }
     val animatedContent: @Composable () -> Unit = {

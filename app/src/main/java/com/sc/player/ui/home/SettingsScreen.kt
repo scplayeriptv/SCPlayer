@@ -215,7 +215,6 @@ fun SettingsScreen(
     var showSection by rememberSaveable { mutableStateOf(false) }
     var showPro by remember { mutableStateOf(false) }
     val section = Section.valueOf(sectionName)
-    var autoPlay by remember { mutableStateOf(prefs.autoPlay()) }
     var hw by remember { mutableStateOf(prefs.hardwareDecoding()) }
     var bg by remember { mutableStateOf(prefs.backgroundPlay()) }
     var pip by remember { mutableStateOf(prefs.pip()) }
@@ -288,11 +287,6 @@ fun SettingsScreen(
             Section.Playback -> {
                 GroupLabel(stringResource(R.string.set_grp_playback))
                 SettingsCard {
-                    ToggleRow(stringResource(R.string.set_auto_play), stringResource(R.string.set_auto_play_sub), autoPlay, Icons.Filled.PlayCircle, ac) {
-                        autoPlay = it
-                        prefs.setAutoPlay(it)
-                    }
-                    RowDivider()
                     ToggleRow(stringResource(R.string.set_bg_play), stringResource(R.string.set_bg_play_sub), bg, Icons.Filled.Headphones, ac) {
                         bg = it
                         prefs.setBackgroundPlay(it)
@@ -537,7 +531,6 @@ fun SettingsScreen(
                     RowDivider()
                     SettingRow(stringResource(R.string.set_restore), null, value = null, lead = Icons.Filled.RestartAlt, accent = ac) {
                         prefs.restoreDefaults()
-                        autoPlay = prefs.autoPlay()
                         hw = prefs.hardwareDecoding()
                         bg = prefs.backgroundPlay()
                         pip = prefs.pip()
@@ -629,12 +622,12 @@ fun SettingsScreen(
             showTheme = true
         },
         TileData(
-            Icons.Filled.PlayCircle, stringResource(R.string.set_auto_play),
-            stringResource(if (autoPlay) R.string.set_tile_on else R.string.set_tile_off),
-            autoPlay, Color(0xFFF59E0B),
+            Icons.Filled.Memory, stringResource(R.string.set_hw),
+            stringResource(if (hw) R.string.set_tile_on else R.string.set_tile_off),
+            hw, Color(0xFFF59E0B),
         ) {
-            autoPlay = !autoPlay
-            prefs.setAutoPlay(autoPlay)
+            hw = !hw
+            prefs.setHardwareDecoding(hw)
         },
         TileData(Icons.Filled.Info, stringResource(R.string.nav_about), installedTxt, null, Color(0xFF7DD3FC), onAbout),
         TileData(

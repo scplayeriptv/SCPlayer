@@ -202,10 +202,7 @@ private fun WidePalace(
         val compact = maxHeight < 560.dp
         // شاشة واحدة كاملة من غير سكرول: ارتفاع البوابات بيتحسب من اللي
         // فاضل بعد الشريط العلوي وأكمل المشاهدة والشريط السفلي.
-        val reserve = (if (compact) 42.dp else 50.dp) +
-            (if (quick.isNotEmpty()) (if (compact) 118.dp else 170.dp) else 0.dp) +
-            (if (compact) 58.dp else 68.dp) + 30.dp
-        val mainH = (maxHeight - reserve).coerceIn(138.dp, 372.dp)
+        // المسرح بياخد اللي فاضل بالظبط (weight) فمفيش فيض ولا تداخل مهما كان ارتفاع الشاشة
         Column(
             Modifier.fillMaxSize()
                 .padding(horizontal = if (compact) 18.dp else 30.dp, vertical = if (compact) 5.dp else 10.dp),
@@ -227,7 +224,7 @@ private fun WidePalace(
             }
             // المسرح: نص يمين (RTL أول) + قوس كبير + بوابات أقسام
             Row(
-                Modifier.fillMaxWidth().height(mainH),
+                Modifier.fillMaxWidth().weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(if (compact) 14.dp else 22.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -342,15 +339,21 @@ private fun HeroText(
 ) {
     val ctx = LocalContext.current
     val progress = remember(hero?.url) { hero?.let { PositionStore(ctx).progress(it.url) } }
-    Column(
+    BoxWithConstraints(
         modifier.clip(RoundedCornerShape(20.dp)).background(PalacePanel)
-            .border(1.dp, PalaceLine, RoundedCornerShape(20.dp))
-            .padding(if (compact) 10.dp else 18.dp),
+            .border(1.dp, PalaceLine, RoundedCornerShape(20.dp)),
+    ) {
+    // المحتوى بيتصغّر على قد الارتفاع المتاح فعلًا؛ قبل كده كان أطول من الكارت
+    // فبيفيض فوق وتحت ويتخربط مع باقي الشاشة
+    val short = maxHeight < 250.dp
+    val tiny = maxHeight < 185.dp
+    Column(
+        Modifier.fillMaxSize().padding(if (compact) 10.dp else 18.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         // بانر صورة دايمًا: بوستر الفيلم/المسلسل، أو مشهد البث مع لوجو القناة في النص
-        Box(
-            Modifier.fillMaxWidth().height(if (compact) 52.dp else 96.dp)
+        if (!tiny) Box(
+            Modifier.fillMaxWidth().height(if (short) 40.dp else if (compact) 52.dp else 96.dp)
                 .clip(RoundedCornerShape(14.dp)).background(Color(0xFF16130C)),
             contentAlignment = Alignment.Center,
         ) {
@@ -375,7 +378,7 @@ private fun HeroText(
                 }
             }
         }
-        Spacer(Modifier.height(if (compact) 7.dp else 12.dp))
+        if (!tiny) Spacer(Modifier.height(if (compact) 7.dp else 12.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFFE12D41)))
             Text(
@@ -391,7 +394,7 @@ private fun HeroText(
             lineHeight = if (compact) 24.sp else 42.sp,
             modifier = Modifier.padding(top = 6.dp),
         )
-        if (!hero?.group.isNullOrBlank()) {
+        if (!tiny && !hero?.group.isNullOrBlank()) {
             Text(hero!!.group, color = TextMuted, fontSize = if (compact) 13.sp else 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
         }
         if (progress != null && progress in 0.02f..0.98f) {
@@ -441,7 +444,7 @@ private fun HeroText(
                 }
             }
         }
-        if (showPill) {
+        if (showPill && !short) {
             Row(
                 Modifier.padding(top = if (compact) 10.dp else 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -455,6 +458,7 @@ private fun HeroText(
                 ProfileChip(profile, onProfile, Modifier.widthIn(max = 140.dp))
             }
         }
+    }
     }
 }
 
