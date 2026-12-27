@@ -45,9 +45,9 @@ class MainActivity : ComponentActivity() {
     private fun installImageLoader() {
         // مسح كاش الصور مرة واحدة مع إصلاح DoH عشان أي فشل قديم ما يفضلش محفوظ
         val prefs = getSharedPreferences("image_cache_fix", MODE_PRIVATE)
-        if (!prefs.getBoolean("doh_v2", false)) {
+        if (!prefs.getBoolean("proxy_v1", false)) {
             java.io.File(cacheDir, "image_cache").deleteRecursively()
-            prefs.edit().putBoolean("doh_v2", true).apply()
+            prefs.edit().putBoolean("proxy_v1", true).apply()
         }
         val client = okhttp3.OkHttpClient.Builder()
             .dns(com.sc.player.data.DohDns)

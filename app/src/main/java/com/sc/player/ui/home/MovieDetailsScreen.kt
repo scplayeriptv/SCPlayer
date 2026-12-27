@@ -115,6 +115,7 @@ fun MovieDetailsScreen(
                 val diag = listOfNotNull(
                     host ?: stringResource(R.string.det_poster_none),
                     com.sc.player.data.PosterDiag.forItem(ch.url).takeIf { it.isNotBlank() },
+                    com.sc.player.data.PosterDiag.lastRoute.takeIf { it.isNotBlank() },
                     com.sc.player.data.PosterDiag.lastError.takeIf { it.isNotBlank() },
                     com.sc.player.data.DohDns.status,
                 ).joinToString(" · ")

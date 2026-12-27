@@ -57,6 +57,7 @@ internal fun PosterImage(
     url: String?,
     title: String,
     modifier: Modifier = Modifier,
+    itemUrl: String? = null,
     onAllFailed: () -> Unit = {},
 ) {
     // مرشحين: الرابط المطبّع، ولو فشل نفس الرابط بالبروتوكول التاني (https ⇄ http).
@@ -76,6 +77,9 @@ internal fun PosterImage(
                 model = model,
                 contentDescription = title,
                 contentScale = ContentScale.Crop,
+                onSuccess = {
+                    com.sc.player.data.PosterDiag.recordRoute(itemUrl, imageRouteLabel(model))
+                },
                 onError = { state ->
                     com.sc.player.data.PosterDiag.record(model, state.result.throwable)
                     attempt++
@@ -128,16 +132,29 @@ internal fun PosterCard(
             mutableStateOf(com.sc.player.data.PosterFetcher.cached(ctx, ch.url))
         }
         var needFetch by remember(ch.url) { mutableStateOf(ch.logo.isNullOrBlank()) }
+        var needTitle by remember(ch.url) { mutableStateOf(false) }
         androidx.compose.runtime.LaunchedEffect(ch.url, needFetch) {
             if (needFetch && fetchedPoster == null) {
                 fetchedPoster = com.sc.player.data.PosterFetcher.fetch(ctx, ch)
+                if (fetchedPoster == null) needTitle = true
+            }
+        }
+        // لو بوستر السيرفر فشل حتى عبر البروكسي، بحث العنوان يبقى أساسي مش أخير
+        androidx.compose.runtime.LaunchedEffect(ch.url, needTitle) {
+            if (needTitle) {
+                val byTitle = com.sc.player.data.PosterFetcher.fetchByTitle(ctx, ch)
+                if (byTitle != null) fetchedPoster = byTitle
+                needTitle = false
             }
         }
         PosterImage(
             fetchedPoster ?: ch.logo,
             ch.name,
             Modifier.fillMaxSize(),
-            onAllFailed = { if (fetchedPoster == null) needFetch = true },
+            itemUrl = ch.url,
+            onAllFailed = {
+                if (fetchedPoster == null) needFetch = true else needTitle = true
+            },
         )
         // تدرّج داكن تحت + العنوان فوق البوستر
         Box(

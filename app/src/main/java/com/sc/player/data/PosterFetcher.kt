@@ -35,6 +35,15 @@ object PosterDiag {
     }
 
     fun note(itemUrl: String, text: String) { perItem[itemUrl] = text }
+
+    @Volatile var lastRoute: String = ""
+
+    /** الطريق اللي نجح فعلًا: مباشر/بروكسي/بحث بالعنوان. */
+    fun recordRoute(itemUrl: String?, route: String) {
+        lastRoute = "الطريق: $route"
+        lastError = ""
+        if (!itemUrl.isNullOrBlank()) perItem[itemUrl] = "الطريق: $route"
+    }
     fun forItem(itemUrl: String): String = perItem[itemUrl].orEmpty()
 }
 
@@ -53,7 +62,7 @@ object PosterDiag {
  * الجهاز للنجاح، وكاش سلبي بينتهي بعد 12 ساعة فالمحاولة بتتكرر.
  */
 object PosterFetcher {
-    private const val PREFS = "poster_cache_v4"
+    private const val PREFS = "poster_cache_v5"
     private const val NEG_TTL_MS = 12L * 60 * 60 * 1000
     private val gate = Semaphore(6)
     private val mem = ConcurrentHashMap<String, String>()
@@ -160,7 +169,11 @@ object PosterFetcher {
     private fun itunesPoster(title: String, year: String, series: Boolean): String? {
         val media = if (series) "tvShow" else "movie"
         val term = Uri.encode(if (year.isEmpty()) title else "$title $year")
-        val json = get("https://itunes.apple.com/search?term=$term&media=$media&limit=8&country=EG") ?: get("https://itunes.apple.com/search?term=$term&media=$media&limit=8") ?: return null
+        val termNoYear = Uri.encode(title)
+        val json = get("https://itunes.apple.com/search?term=$term&media=$media&limit=8&country=EG")
+            ?: get("https://itunes.apple.com/search?term=$termNoYear&media=$media&limit=8&country=EG")
+            ?: get("https://itunes.apple.com/search?term=$term&media=$media&limit=8")
+            ?: return null
         val results = runCatching { JSONObject(json).optJSONArray("results") }.getOrNull() ?: return null
         var fallback: String? = null
         for (i in 0 until results.length()) {
@@ -176,11 +189,41 @@ object PosterFetcher {
 
     /** بحث بوستر مسلسل من TVmaze (من غير مفتاح). */
     private fun tvmazePoster(title: String): String? {
-        val json = get("https://api.tvmaze.com/singlesearch/shows?q=${Uri.encode(title)}") ?: return null
-        val o = runCatching { JSONObject(json) }.getOrNull() ?: return null
-        if (!titleMatches(o.optString("name"), title)) return null
-        val img = o.optJSONObject("image") ?: return null
-        return img.optString("original").ifBlank { img.optString("medium") }.takeIf { it.isNotBlank() }
+        val json = get("https://api.tvmaze.com/search/shows?q=${Uri.encode(title)}") ?: return null
+        val arr = runCatching { org.json.JSONArray(json) }.getOrNull() ?: return null
+        var fallback: String? = null
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i)?.optJSONObject("show") ?: continue
+            val img = o.optJSONObject("image") ?: continue
+            val url = img.optString("original").ifBlank { img.optString("medium") }
+                .takeIf { it.isNotBlank() } ?: continue
+            if (titleMatches(o.optString("name"), title)) return url
+            if (fallback == null) fallback = url
+        }
+        return fallback
+    }
+
+    /** بحث بالعنوان مباشرة (لما بوستر السيرفر يفشل حتى عبر البروكسي). */
+    suspend fun fetchByTitle(context: Context, ch: Channel): String? {
+        val ctx = context.applicationContext
+        val isSeries = parseSeriesRef(ch.url) != null || isSeriesEntry(ch.url) ||
+            ch.kind() == Kind.Series
+        return gate.withPermit {
+            withContext(Dispatchers.IO) {
+                val (title, year) = cleanTitle(ch.name)
+                if (title.length < 2) return@withContext null
+                val poster = if (isSeries) {
+                    tvmazePoster(title) ?: itunesPoster(title, year, true)
+                } else {
+                    itunesPoster(title, year, false)
+                }
+                if (poster != null) {
+                    store(ctx, ch.url, poster, "بحث بالعنوان")
+                    PosterDiag.recordRoute(ch.url, "بحث بالعنوان")
+                }
+                poster
+            }
+        }
     }
 
     suspend fun fetch(context: Context, ch: Channel): String? {
@@ -207,7 +250,9 @@ object PosterFetcher {
                         runCatching { JSONObject(it).optJSONObject("info") }.getOrNull()
                     }
                     val poster = posterFromInfo(info, ref.base)
-                    if (poster != null && norm(poster) != norm(ch.logo)) {
+                    if (poster != null) {
+                        // حتى لو نفس رابط القائمة: PosterImage هيمرره عبر البروكسي
+                        // لو الهوست محجوب، فده طريق نجاح مش فشل.
                         store(ctx, ch.url, poster, "بيانات السيرفر")
                         return@withContext poster
                     }
