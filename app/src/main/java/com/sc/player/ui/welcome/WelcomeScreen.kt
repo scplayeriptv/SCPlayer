@@ -51,8 +51,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sc.player.data.Activation
+import com.sc.player.data.update.UpdateInfo
+import com.sc.player.data.update.Updater
 import com.sc.player.ui.activation.ActivationQr
 import com.sc.player.ui.theme.SCLogo
+import com.sc.player.ui.update.UpdateDialog
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 
 private val WelcomeGold = Color(0xFFFFD36B)
 private val WelcomeGoldDeep = Color(0xFFFF9F1C)
@@ -77,8 +82,26 @@ private val WelcomeGoldBrush = Brush.horizontalGradient(
 fun WelcomeScreen(
     onAddXtream: () -> Unit,
     onAddM3u: () -> Unit,
+    onSettings: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    // فحص تحديث يدوي من شاشة الترحيب نفسها: الشاشة دي ما تحبسش حد —
+    // إعدادات وفحص تحديثات متاحين من أول فتح حتى من غير قائمة محفوظة.
+    // (الفحص التلقائي عند الفتح شغال عالميًا في AppNav وبيعرض نفس النافذة.)
+    var manualUpdate by remember { mutableStateOf<UpdateInfo?>(null) }
+    var checkingUpdate by remember { mutableStateOf(false) }
+    fun checkUpdateNow() {
+        if (checkingUpdate) return
+        checkingUpdate = true
+        scope.launch {
+            val info = runCatching { Updater(ctx).check() }.getOrNull()
+            checkingUpdate = false
+            if (info != null) manualUpdate = info
+            else Toast.makeText(ctx, "أنت على أحدث إصدار", Toast.LENGTH_SHORT).show()
+        }
+    }
+    manualUpdate?.let { UpdateDialog(it, onDismiss = { manualUpdate = null }) }
     LaunchedEffect(Unit) { Activation.check(ctx) }
     val mac = remember { Activation.mac(ctx) }
     val pin = remember { Activation.deviceKey(ctx) }
@@ -112,7 +135,7 @@ fun WelcomeScreen(
                         IdentityPanel(compact, Modifier.weight(1.3f).fillMaxHeight())
                         ActivationPanel(
                             mac, pin, activeCode, trialButton, compact,
-                            onAddXtream, onAddM3u,
+                            onAddXtream, onAddM3u, onSettings, checkingUpdate, ::checkUpdateNow,
                             Modifier.weight(1f).fillMaxHeight(),
                         )
                     }
@@ -127,11 +150,30 @@ fun WelcomeScreen(
                     IdentityPanel(compact = false, Modifier.fillMaxWidth().widthIn(max = 560.dp))
                     ActivationPanel(
                         mac, pin, activeCode, trialButton, compact = false,
-                        onAddXtream, onAddM3u,
+                        onAddXtream, onAddM3u, onSettings, checkingUpdate, ::checkUpdateNow,
                         Modifier.fillMaxWidth().widthIn(max = 560.dp),
                     )
                 }
             }
+        }
+        // أيقونة إعدادات واضحة في ركن الشاشة: مخرج دائم من شاشة الترحيب.
+        var gearFocused by remember { mutableStateOf(false) }
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(14.dp)
+                .size(48.dp)
+                .onFocusChanged { gearFocused = it.isFocused }
+                .focusable()
+                .clip(CircleShape)
+                .background(WelcomeGold.copy(alpha = if (gearFocused) 0.30f else 0.14f))
+                .border(
+                    if (gearFocused) 2.dp else 1.dp,
+                    WelcomeGold.copy(alpha = if (gearFocused) 1f else 0.6f),
+                    CircleShape,
+                )
+                .clickable(role = Role.Button, onClick = onSettings),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("⚙", color = WelcomeGold, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }
@@ -210,6 +252,9 @@ private fun ActivationPanel(
     compact: Boolean,
     onAddXtream: () -> Unit,
     onAddM3u: () -> Unit,
+    onSettings: () -> Unit,
+    checkingUpdate: Boolean,
+    onCheckUpdate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val ctx = LocalContext.current
@@ -285,6 +330,17 @@ private fun ActivationPanel(
             OutlineButton("نسخ بياناتي", Modifier.weight(1f)) {
                 copyText(ctx, "بيانات التفعيل", "Active Code: $activeCode\nMAC: $mac\nPIN: $pin")
             }
+        }
+        Box(Modifier.height(8.dp))
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            OutlineButton("⚙ الإعدادات", Modifier.weight(1f), onSettings)
+            OutlineButton(
+                if (checkingUpdate) "جاري الفحص…" else "فحص التحديثات",
+                Modifier.weight(1f), onCheckUpdate,
+            )
         }
     }
 }

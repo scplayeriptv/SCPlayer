@@ -34,6 +34,25 @@ import com.sc.player.ui.player.PlayerScreen
 import com.sc.player.ui.playlists.PlaylistsScreen
 import com.sc.player.ui.splash.SplashScreen
 import com.sc.player.ui.welcome.WelcomeScreen
+import com.sc.player.ui.home.AboutScreen
+import com.sc.player.ui.home.SettingsScreen
+import com.sc.player.ui.update.UpdatePrompt
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * علم على مستوى العملية: الداخلة تتعرض مرة واحدة بس في الـ cold start.
@@ -55,6 +74,10 @@ fun AppNav() {
     // نظام التفعيل: تحقق عند التشغيل + استلام playlist العميل من اللوحة.
     // القفل شغال بس في نسخة المتجر (ACTIVATION_LOCK) وبعد توصيل Supabase؛
     // نسخة مصطفى الحالية ما تتقفلش أبدًا.
+    // فحص التحديث التلقائي عالميًا من أول شاشة (ترحيب/قفل/رئيسية):
+    // قبل كده كان جوه HomeScreen بس، فاللي من غير قائمة محفوظة محبوس
+    // في شاشة الترحيب ومش بيوصله إشعار تحديث أبدًا.
+    UpdatePrompt()
     var activationChecked by remember { mutableStateOf(!Activation.lockEnabled) }
     LaunchedEffect(Unit) {
         Activation.check(ctx) { activationChecked = true }
@@ -146,6 +169,7 @@ fun AppNav() {
             WelcomeScreen(
                 onAddXtream = { nav.navigate("add/1") },
                 onAddM3u = { nav.navigate("add/0") },
+                onSettings = { nav.navigate("settings") },
             )
         }
         composable("add") {
@@ -192,6 +216,31 @@ fun AppNav() {
                 onDownloads = { nav.navigate("downloads") },
             )
         }
+        // إعدادات مستقلة من غير قائمة محفوظة (من شاشة الترحيب): نفس شاشة
+        // الإعدادات بقيم فارغة آمنة + زر رجوع واضح، فمفيش شاشة تحبس حد.
+        composable("settings") {
+            Box(Modifier.fillMaxSize()) {
+                SettingsScreen(
+                    playlistId = prefs.activePlaylist().orEmpty(),
+                    groups = emptyList(),
+                    checkable = emptyList(),
+                    onParentalChanged = {},
+                    onProfileChanged = {},
+                    onCleanupChanged = {},
+                    onPlaylists = { nav.navigate("playlists") },
+                    onTool = {},
+                    onAbout = { nav.navigate("about") },
+                    onResetUserData = { prefs.clearUserData() },
+                )
+                BackChip(Modifier.align(Alignment.TopStart)) { nav.popBackStack() }
+            }
+        }
+        composable("about") {
+            Box(Modifier.fillMaxSize()) {
+                AboutScreen()
+                BackChip(Modifier.align(Alignment.TopStart)) { nav.popBackStack() }
+            }
+        }
         composable("downloads") {
             DownloadsScreen(onPlay = { nav.navigate("player/0") }, onBack = { nav.popBackStack() })
         }
@@ -216,5 +265,22 @@ fun AppNav() {
                 onBack = { nav.popBackStack() },
             )
         }
+    }
+}
+
+
+/** زر رجوع دهبي واضح فوق الشاشات المستقلة (إعدادات/حول) — مخرج دائم. */
+@Composable
+private fun BackChip(modifier: Modifier = Modifier, onBack: () -> Unit) {
+    val gold = Color(0xFFFFD36B)
+    Box(
+        modifier.padding(14.dp)
+            .clip(RoundedCornerShape(50))
+            .background(Color(0xFF1B150C).copy(alpha = 0.92f))
+            .border(1.dp, gold.copy(alpha = 0.6f), RoundedCornerShape(50))
+            .clickable(role = Role.Button, onClick = onBack)
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+    ) {
+        Text("‹ رجوع", color = gold, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
     }
 }
