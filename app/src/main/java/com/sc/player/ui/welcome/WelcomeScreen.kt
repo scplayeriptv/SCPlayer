@@ -108,7 +108,7 @@ fun WelcomeScreen(
     val daysLeft = Activation.effectiveDaysLeft(ctx)
     val trialButton = when {
         Activation.state == Activation.State.ACTIVE -> "اشتراكك مفعّل — أضف قائمتك وابدأ"
-        daysLeft in 0..7 -> "ابدأ التجربة المجانية 7 أيام — باقي $daysLeft يوم"
+        daysLeft in 0..7 -> "ابدأ التجربة المجانية — باقي $daysLeft يوم"
         else -> "ابدأ التجربة المجانية 7 أيام"
     }
 
@@ -127,15 +127,15 @@ fun WelcomeScreen(
                 // الهوية شمال ولوحة التفعيل يمين.
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Row(
-                        Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(24.dp),
+                        Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(18.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        IdentityPanel(compact, Modifier.weight(1.3f).fillMaxHeight())
+                        IdentityPanel(compact, Modifier.weight(1.05f).fillMaxHeight())
                         ActivationPanel(
                             mac, pin, trialButton, compact,
                             onAddXtream, onAddM3u, onSettings, checkingUpdate, ::checkUpdateNow,
-                            Modifier.weight(1f).fillMaxHeight(),
+                            Modifier.weight(1.15f).fillMaxHeight(),
                         )
                     }
                 }
@@ -185,11 +185,11 @@ private fun IdentityPanel(compact: Boolean, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        SCLogo(if (compact) 104.dp else 148.dp)
+        SCLogo(if (compact) 92.dp else 148.dp)
         Text(
             "SC Player",
-            fontSize = if (compact) 34.sp else 44.sp,
-            lineHeight = if (compact) 40.sp else 52.sp,
+            fontSize = if (compact) 30.sp else 44.sp,
+            lineHeight = if (compact) 36.sp else 52.sp,
             fontWeight = FontWeight.ExtraBold,
             fontFamily = FontFamily.Serif,
             letterSpacing = 5.sp,
@@ -201,8 +201,8 @@ private fun IdentityPanel(compact: Boolean, modifier: Modifier = Modifier) {
         Text(
             "تجربة مشاهدة بلا حدود",
             color = WelcomeCream,
-            fontSize = if (compact) 27.sp else 36.sp,
-            lineHeight = if (compact) 34.sp else 46.sp,
+            fontSize = if (compact) 23.sp else 36.sp,
+            lineHeight = if (compact) 29.sp else 46.sp,
             fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center,
             maxLines = 1,
@@ -225,9 +225,9 @@ private fun IdentityPanel(compact: Boolean, modifier: Modifier = Modifier) {
         Text(
             "SAMSUNG  |  LG webOS  |  Android TV  |  Google Play",
             color = WelcomeCream,
-            fontSize = if (compact) 13.sp else 15.sp,
+            fontSize = if (compact) 11.sp else 15.sp,
             fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 1.sp,
+            letterSpacing = 0.5.sp,
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -257,116 +257,169 @@ private fun ActivationPanel(
 ) {
     val ctx = LocalContext.current
     val shape = RoundedCornerShape(24.dp)
-    Column(
-        modifier.clip(shape).background(WelcomePanel.copy(alpha = 0.92f))
-            .border(1.dp, WelcomeGold.copy(alpha = 0.6f), shape)
-            .padding(horizontal = 20.dp, vertical = if (compact) 12.dp else 18.dp),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            "♛",
-            color = WelcomeGold, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
-            textAlign = TextAlign.Center, maxLines = 1,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            "للبدء في استخدام التطبيق",
-            color = WelcomeCream,
-            fontSize = if (compact) 21.sp else 25.sp,
-            lineHeight = if (compact) 27.sp else 32.sp,
-            fontWeight = FontWeight.ExtraBold,
-            textAlign = TextAlign.Center, maxLines = 1,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        GoldDivider(Modifier.width(150.dp).align(Alignment.CenterHorizontally))
-        Box(Modifier.height(if (compact) 6.dp else 10.dp))
-        StepRow("1", "ادخل موقع التفعيل", "◎", compact)
-        StepRow("2", "سجّل ببيانات جهازك", "▣", compact)
-        StepRow("3", "أضف قائمتك وابدأ المشاهدة", "☰", compact)
-        Box(Modifier.height(if (compact) 8.dp else 12.dp))
-
-        // كارت بيانات الجهاز: MAC وPIN بخط كبير ونسخ لكل واحد.
-        val cardShape = RoundedCornerShape(16.dp)
+    // ضغط تلقائي: كل الأحجام والمسافات بتتصغّر على قد ارتفاع الشاشة
+    // عشان الكارت كله يبان في شاشة واحدة من غير قص ولا scroll.
+    BoxWithConstraints(modifier) {
+        val s = if (maxHeight.value.isFinite()) {
+            (maxHeight.value / if (compact) 335f else 575f).coerceIn(0.68f, 1f)
+        } else 1f
+        fun d(v: Float) = (v * s).dp
+        fun f(v: Float) = (v * s).sp
         Column(
-            Modifier.fillMaxWidth().clip(cardShape).background(WelcomeCard)
-                .border(1.dp, WelcomeGold.copy(alpha = 0.45f), cardShape)
-                .padding(horizontal = 14.dp, vertical = if (compact) 8.dp else 11.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 9.dp),
+            Modifier.fillMaxWidth().then(if (maxHeight.value.isFinite()) Modifier.fillMaxHeight() else Modifier).clip(shape).background(WelcomePanel.copy(alpha = 0.92f))
+                .border(1.dp, WelcomeGold.copy(alpha = 0.6f), shape)
+                .padding(horizontal = d(16f), vertical = d(if (compact) 8f else 18f)),
+            verticalArrangement = Arrangement.Center,
         ) {
-            DeviceRow("MAC Device", "ID", mac, compact) { copyText(ctx, "MAC", mac) }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(WelcomeGold.copy(alpha = 0.25f)))
-            DeviceRow("PIN Device", "PIN", pin, compact) { copyText(ctx, "PIN", pin) }
-        }
-        Box(Modifier.height(if (compact) 8.dp else 12.dp))
-
-        // QR موقع التفعيل واسم الموقع تحته + شرح المسح.
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+            if (!compact) Text(
+                "♛",
+                color = WelcomeGold, fontSize = f(16f), lineHeight = f(19f),
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center, maxLines = 1,
+                modifier = Modifier.fillMaxWidth(),
+            )
             Text(
-                "امسح الرمز بكاميرا هاتفك لتفعيل التطبيق بسرعة وأمان",
-                color = WelcomeMuted,
-                fontSize = if (compact) 12.sp else 13.sp,
-                lineHeight = if (compact) 17.sp else 19.sp,
-                textAlign = TextAlign.End,
-                modifier = Modifier.weight(1f),
+                "للبدء في استخدام التطبيق",
+                color = WelcomeCream,
+                fontSize = f(if (compact) 20f else 25f),
+                lineHeight = f(if (compact) 25f else 32f),
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center, maxLines = 1,
+                modifier = Modifier.fillMaxWidth(),
             )
-            ActivationQr(if (compact) 72.dp else 88.dp)
-        }
-        Box(Modifier.height(if (compact) 8.dp else 12.dp))
-
-        GoldButton(trialButton, compact, onAddXtream)
-        Box(Modifier.height(8.dp))
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            OutlineButton("إضافة Xtream", Modifier.weight(1f), onAddXtream)
-            OutlineButton("إضافة M3U", Modifier.weight(1f), onAddM3u)
-            OutlineButton("نسخ بياناتي", Modifier.weight(1f)) {
-                copyText(ctx, "بيانات التفعيل", "MAC Device: $mac\nPIN Device: $pin")
+            GoldDivider(Modifier.width(d(150f)).align(Alignment.CenterHorizontally))
+            Box(Modifier.height(d(if (compact) 4f else 10f)))
+            if (compact) {
+                // الخطوات التلاتة في صف واحد مضغوط في الشاشات القصيرة.
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(d(8f)),
+                ) {
+                    StepChip("1", "ادخل موقع التفعيل", s, Modifier.weight(1f))
+                    StepChip("2", "سجّل ببيانات جهازك", s, Modifier.weight(1f))
+                    StepChip("3", "أضف قائمتك وابدأ المشاهدة", s, Modifier.weight(1f))
+                }
+            } else {
+                StepRow("1", "ادخل موقع التفعيل", "◎", compact, s)
+                StepRow("2", "سجّل ببيانات جهازك", "▣", compact, s)
+                StepRow("3", "أضف قائمتك وابدأ المشاهدة", "☰", compact, s)
             }
-        }
-        Box(Modifier.height(8.dp))
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            OutlineButton("⚙ الإعدادات", Modifier.weight(1f), onSettings)
-            OutlineButton(
-                if (checkingUpdate) "جاري الفحص…" else "فحص التحديثات",
-                Modifier.weight(1f), onCheckUpdate,
-            )
+            Box(Modifier.height(d(if (compact) 6f else 12f)))
+
+            // كارت بيانات الجهاز: MAC وPIN كاملين ونسخ لكل واحد.
+            val cardShape = RoundedCornerShape(16.dp)
+            Column(
+                Modifier.fillMaxWidth().clip(cardShape).background(WelcomeCard)
+                    .border(1.dp, WelcomeGold.copy(alpha = 0.45f), cardShape)
+                    .padding(horizontal = d(12f), vertical = d(if (compact) 6f else 11f)),
+                verticalArrangement = Arrangement.spacedBy(d(if (compact) 5f else 9f)),
+            ) {
+                DeviceRow("MAC Device", "ID", mac, compact, s) { copyText(ctx, "MAC", mac) }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(WelcomeGold.copy(alpha = 0.25f)))
+                DeviceRow("PIN Device", "PIN", pin, compact, s) { copyText(ctx, "PIN", pin) }
+            }
+            Box(Modifier.height(d(if (compact) 6f else 12f)))
+
+            GoldButton(trialButton, compact, s, onAddXtream)
+            Box(Modifier.height(d(7f)))
+            // QR واسم الموقع جنب أزرار الإضافة والإعدادات: صف واحد مضغوط
+            // بدل ما كل حاجة تحت بعضها وتتقص عند حافة الشاشة.
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(d(12f)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ActivationQr(d(if (compact) 48f else 88f))
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(d(7f)),
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(d(8f)),
+                    ) {
+                        OutlineButton(if (compact) "Xtream" else "إضافة Xtream", s, Modifier.weight(1f), onAddXtream)
+                        OutlineButton(if (compact) "M3U" else "إضافة M3U", s, Modifier.weight(1f), onAddM3u)
+                        OutlineButton("نسخ بياناتي", s, Modifier.weight(1f)) {
+                            copyText(ctx, "بيانات التفعيل", "MAC Device: $mac\nPIN Device: $pin")
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(d(8f)),
+                    ) {
+                        OutlineButton("⚙ الإعدادات", s, Modifier.weight(1f), onSettings)
+                        OutlineButton(
+                            if (checkingUpdate) "جاري الفحص…" else "فحص التحديثات",
+                            s, Modifier.weight(1f), onCheckUpdate,
+                        )
+                    }
+                }
+            }
+            if (!compact) {
+                Box(Modifier.height(8.dp))
+                Text(
+                    "امسح الرمز بكاميرا هاتفك لتفعيل التطبيق بسرعة وأمان",
+                    color = WelcomeMuted, fontSize = 13.sp, lineHeight = 19.sp,
+                    textAlign = TextAlign.Center, maxLines = 1,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }
 
+/** خطوة مضغوطة في صف الخطوات: رقم دهبي والنص تحته. */
 @Composable
-private fun StepRow(number: String, text: String, glyph: String, compact: Boolean) {
+private fun StepChip(number: String, text: String, s: Float, modifier: Modifier = Modifier) {
+    Column(
+        modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy((3f * s).dp),
+    ) {
+        Box(
+            Modifier.size((22f * s).dp).clip(CircleShape)
+                .border(1.dp, WelcomeGold.copy(alpha = 0.8f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                number, color = WelcomeGold, fontSize = (12f * s).sp,
+                fontWeight = FontWeight.ExtraBold, maxLines = 1,
+            )
+        }
+        Text(
+            text, color = WelcomeCream, fontSize = (11f * s).sp,
+            lineHeight = (14f * s).sp, fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center, maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun StepRow(number: String, text: String, glyph: String, compact: Boolean, s: Float = 1f) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = if (compact) 3.dp else 5.dp),
+        Modifier.fillMaxWidth().padding(vertical = ((if (compact) 3f else 5f) * s).dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(glyph, color = WelcomeGold, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(glyph, color = WelcomeGold, fontSize = (17f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Text(
             text, color = WelcomeCream,
-            fontSize = if (compact) 15.sp else 17.sp,
-            lineHeight = if (compact) 20.sp else 23.sp,
+            fontSize = ((if (compact) 14f else 17f) * s).sp,
+            lineHeight = ((if (compact) 20f else 23f) * s).sp,
             fontWeight = FontWeight.Bold, textAlign = TextAlign.End,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         Box(
-            Modifier.size(if (compact) 30.dp else 34.dp).clip(CircleShape)
+            Modifier.size(((if (compact) 30f else 34f) * s).dp).clip(CircleShape)
                 .border(1.dp, WelcomeGold.copy(alpha = 0.8f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 number, color = WelcomeGold,
-                fontSize = if (compact) 14.sp else 16.sp,
+                fontSize = ((if (compact) 14f else 16f) * s).sp,
                 fontWeight = FontWeight.ExtraBold, maxLines = 1,
             )
         }
@@ -379,53 +432,63 @@ private fun DeviceRow(
     glyph: String,
     value: String,
     compact: Boolean,
+    s: Float = 1f,
     onCopy: () -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy((9f * s).dp),
     ) {
         Box(
-            Modifier.size(if (compact) 38.dp else 44.dp).clip(RoundedCornerShape(11.dp))
+            Modifier.size(((if (compact) 32f else 44f) * s).dp).clip(RoundedCornerShape(11.dp))
                 .background(WelcomeGold.copy(alpha = 0.12f))
                 .border(1.dp, WelcomeGold.copy(alpha = 0.5f), RoundedCornerShape(11.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                glyph, color = WelcomeGold, fontSize = 13.sp,
+                glyph, color = WelcomeGold, fontSize = (12f * s).sp,
                 fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp, maxLines = 1,
             )
         }
         Column(Modifier.weight(1f)) {
             Text(
-                label, color = WelcomeMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                lineHeight = 14.sp, maxLines = 1,
+                label, color = WelcomeMuted, fontSize = (11f * s).sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = (13f * s).sp, maxLines = 1,
             )
-            Text(
-                value, color = WelcomeCream,
-                fontSize = if (compact) 16.sp else 18.sp,
-                lineHeight = if (compact) 24.sp else 28.sp,
-                fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace,
-                maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
-            )
+            // خط القيمة بيتصغّر تلقائيًا على قد المساحة المتاحة عشان
+            // الـ MAC والـ PIN يظهروا كاملين من غير قص آخر جزء.
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val desired = (if (compact) 15f else 18f) * s
+                val fit = maxWidth.value / (value.length.coerceAtLeast(1) * 0.60f)
+                val size = minOf(desired, fit).coerceAtLeast(10f)
+                Text(
+                    value, color = WelcomeCream,
+                    fontSize = size.sp,
+                    lineHeight = (size * 1.35f).sp,
+                    fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace,
+                    letterSpacing = 0.sp,
+                    maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
+                )
+            }
         }
         Box(
             Modifier.clip(RoundedCornerShape(50)).background(WelcomeGold.copy(alpha = 0.16f))
                 .border(1.dp, WelcomeGold.copy(alpha = 0.55f), RoundedCornerShape(50))
                 .clickable(role = Role.Button, onClick = onCopy)
-                .padding(horizontal = 14.dp, vertical = 7.dp),
+                .padding(horizontal = (11f * s).dp, vertical = (6f * s).dp),
         ) {
-            Text("نسخ", color = WelcomeGold, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text("نسخ", color = WelcomeGold, fontSize = (12f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }
 
 @Composable
-private fun GoldButton(text: String, compact: Boolean, onClick: () -> Unit) {
+private fun GoldButton(text: String, compact: Boolean, s: Float = 1f, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Box(
-        Modifier.fillMaxWidth().height(if (compact) 46.dp else 54.dp)
+        Modifier.fillMaxWidth().height(((if (compact) 36f else 54f) * s).dp)
             .onFocusChanged { focused = it.isFocused }
             .focusable()
             .clip(RoundedCornerShape(50))
@@ -442,7 +505,7 @@ private fun GoldButton(text: String, compact: Boolean, onClick: () -> Unit) {
         Text(
             "▶  $text",
             color = WelcomeInk,
-            fontSize = if (compact) 15.sp else 17.sp,
+            fontSize = ((if (compact) 14f else 17f) * s).sp,
             fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
@@ -450,10 +513,10 @@ private fun GoldButton(text: String, compact: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun OutlineButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun OutlineButton(text: String, s: Float = 1f, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Box(
-        modifier.height(40.dp)
+        modifier.height((36f * s).dp)
             .onFocusChanged { focused = it.isFocused }
             .focusable()
             .clip(RoundedCornerShape(50))
@@ -468,7 +531,7 @@ private fun OutlineButton(text: String, modifier: Modifier = Modifier, onClick: 
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text, color = WelcomeGold, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
+            text, color = WelcomeGold, fontSize = (12.5f * s).sp, fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
