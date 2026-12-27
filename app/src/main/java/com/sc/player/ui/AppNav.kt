@@ -1,16 +1,22 @@
 package com.sc.player.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.sc.player.data.Activation
 import com.sc.player.data.PlayQueue
 import com.sc.player.data.PlaylistRepository
 import com.sc.player.data.UserPrefs
+import com.sc.player.ui.activation.LockScreen
 import com.sc.player.ui.add.AddPlaylistScreen
 import com.sc.player.ui.downloads.DownloadsScreen
 import com.sc.player.ui.guide.GuideScreen
@@ -33,6 +39,18 @@ fun AppNav() {
     val ctx = LocalContext.current
     val nav = rememberNavController()
     val prefs = remember { UserPrefs(ctx) }
+
+    // نظام التفعيل: تحقق عند التشغيل + استلام playlist العميل من اللوحة.
+    // القفل شغال بس في نسخة المتجر (ACTIVATION_LOCK) وبعد توصيل Supabase؛
+    // نسخة مصطفى الحالية ما تتقفلش أبدًا.
+    var activationChecked by remember { mutableStateOf(!Activation.lockEnabled) }
+    LaunchedEffect(Unit) {
+        Activation.check(ctx) { activationChecked = true }
+    }
+    if (activationChecked && Activation.locked) {
+        LockScreen(onRetry = { Activation.check(ctx) })
+        return
+    }
 
     /** يفتح الرئيسية لقائمة معيّنة ويصفّر الـ back stack (الرجوع منها بيقفل التطبيق). */
     fun openHome(id: String) {

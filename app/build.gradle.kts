@@ -19,6 +19,13 @@ android {
         versionName = "0.1.$buildNumber"
         // libmpv ثقيلة: نكتفي بمعماريات الموبايل/التلفزيون الحقيقية
         buildConfigField("boolean", "PLAY", "false")
+        // نظام التفعيل (تجربة 7 أيام + تفعيل بالـ MAC من لوحة التحكم):
+        // القفل شغال بس في نسخة المتجر (play)؛ نسخة مصطفى الحالية عمرها ما تتقفل.
+        // SUPABASE_URL/ANON_KEY بيتمّلوا بعد إنشاء مشروع Supabase (anon key عام،
+        // الحماية بـ RLS + دالة device_check؛ service_role ممنوع هنا نهائيًا).
+        buildConfigField("boolean", "ACTIVATION_LOCK", "false")
+        buildConfigField("String", "SUPABASE_URL", "\"\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"\"")
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
@@ -75,6 +82,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             buildConfigField("boolean", "PLAY", "true")
+            buildConfigField("boolean", "ACTIVATION_LOCK", "true")
             // توقيع Play بس لو المفتاح موجود في البيئة؛ غير كده النسخة غير موقعة
             // (مش بنوقّع نسخة Play بمفتاح debug بالغلط)
             signingConfig = signingConfigs.findByName("play")

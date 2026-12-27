@@ -155,6 +155,11 @@ fun ProSheet(onClose: () -> Unit) {
                         selected = plan == PlayBilling.SKU_LIFETIME,
                     ) { plan = PlayBilling.SKU_LIFETIME }
                     Spacer(Modifier.height(2.dp))
+                    val deviceKey = remember { com.sc.player.data.Activation.deviceKey(ctx) }
+                    Text(
+                        "Device Key: $deviceKey", color = TextMuted, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                    )
                     Box(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
                             .background(Brush.horizontalGradient(listOf(Gold2, Color(0xFFE0501A))))
@@ -177,6 +182,9 @@ fun ProSheet(onClose: () -> Unit) {
                     // نسخة GitHub: التفعيل بكود الجهاز
                     val code = remember { Premium.deviceCode(ctx) }
                     Text(stringResource(R.string.premium_desc), color = TextMuted, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    Text(
+                        "MAC", color = TextMuted, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                    )
                     Text(
                         code, color = TextMain, fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace,
                         textAlign = TextAlign.Center,

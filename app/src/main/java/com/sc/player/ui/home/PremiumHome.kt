@@ -232,7 +232,7 @@ private fun WidePalace(
         // فاضل بعد الشريط العلوي وأكمل المشاهدة والشريط السفلي.
         val reserve = (if (compact) 38.dp else 46.dp) +
             (if (quick.isNotEmpty()) (if (compact) 116.dp else 168.dp) else 0.dp) +
-            (if (compact) 46.dp else 58.dp) + 26.dp
+            (if (compact) 60.dp else 72.dp) + 22.dp
         val mainH = (maxHeight - reserve).coerceIn(138.dp, 372.dp)
         Column(
             Modifier.fillMaxSize()
@@ -260,7 +260,7 @@ private fun WidePalace(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 HeroText(
-                    hero, favs, compact, playlistId, playlistName, profile, onProfile,
+                    hero, poster, favs, compact, playlistId, playlistName, profile, onProfile,
                     Modifier.weight(0.95f).fillMaxHeight(),
                     onPlay = { onPlayRecent(0) }, onToggleFav = onToggleFav, onLive = { onOpen(Dest.LiveTv) },
                 )
@@ -302,7 +302,7 @@ private fun PortraitPalace(
             ExpiryPill(playlistId, topBar = true)
         }
         HeroText(
-            hero, favs, compact = false, playlistId, playlistName, profile, onProfile,
+            hero, poster, favs, compact = false, playlistId, playlistName, profile, onProfile,
             Modifier.fillMaxWidth(), showPill = false,
             onPlay = { onPlayRecent(0) }, onToggleFav = onToggleFav, onLive = { onOpen(Dest.LiveTv) },
         )
@@ -363,14 +363,28 @@ private fun NavText(label: String, active: Boolean, compact: Boolean, onClick: (
 
 @Composable
 private fun HeroText(
-    hero: Channel?, favs: Set<String>, compact: Boolean,
+    hero: Channel?, poster: String?, favs: Set<String>, compact: Boolean,
     playlistId: String, playlistName: String, profile: Profile, onProfile: () -> Unit,
     modifier: Modifier, showPill: Boolean = true,
     onPlay: () -> Unit, onToggleFav: (String) -> Unit, onLive: () -> Unit,
 ) {
     val ctx = LocalContext.current
     val progress = remember(hero?.url) { hero?.let { PositionStore(ctx).progress(it.url) } }
-    Column(modifier, verticalArrangement = Arrangement.Center) {
+    Column(
+        modifier.clip(RoundedCornerShape(20.dp)).background(PalacePanel)
+            .border(1.dp, PalaceLine, RoundedCornerShape(20.dp))
+            .padding(if (compact) 12.dp else 18.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        if (poster != null) {
+            AsyncImage(
+                model = imageUrlCandidates(poster).firstOrNull(), contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().height(if (compact) 58.dp else 104.dp)
+                    .clip(RoundedCornerShape(14.dp)),
+            )
+            Spacer(Modifier.height(if (compact) 8.dp else 12.dp))
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFFE12D41)))
             Text(
@@ -500,7 +514,13 @@ private fun ArchPortal(
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Icon(icon, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(if (compact) 22.dp else 28.dp))
+                Box(
+                    Modifier.size(if (compact) 38.dp else 48.dp).clip(CircleShape)
+                        .background(Color(0xCC12100A)).border(1.dp, PalaceLine, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(icon, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(if (compact) 23.dp else 29.dp))
+                }
                 if (locked) {
                     Row(
                         Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xCC241D10))
@@ -557,7 +577,12 @@ private fun BottomBar(
     reloading: Boolean, compact: Boolean, onGuide: () -> Unit, onPro: () -> Unit,
     onOpen: (Dest) -> Unit, onDownloads: () -> Unit, onReload: () -> Unit, onExit: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(PalacePanel)
+            .border(1.dp, PalaceLine, RoundedCornerShape(18.dp))
+            .padding(horizontal = 6.dp, vertical = if (compact) 3.dp else 5.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically,
+    ) {
         BarItem(stringResource(R.string.guide), Icons.Filled.CalendarMonth, compact) { onGuide() }
         BarItem("Pro", Icons.Filled.WorkspacePremium, compact, gold = true) { onPro() }
         BarItem(stringResource(R.string.nav_settings), Icons.Filled.Settings, compact) { onOpen(Dest.Settings) }
@@ -584,7 +609,7 @@ private fun BarItem(label: String, icon: ImageVector, compact: Boolean, gold: Bo
             .background(if (focused) Color.White.copy(alpha = 0.07f) else Color.Transparent)
             .border(if (focused) 1.5.dp else 0.dp, if (focused) PremiumGold else Color.Transparent, RoundedCornerShape(12.dp))
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-            .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = if (compact) 5.dp else 8.dp),
+            .padding(horizontal = if (compact) 6.dp else 12.dp, vertical = if (compact) 3.dp else 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
@@ -595,7 +620,7 @@ private fun BarItem(label: String, icon: ImageVector, compact: Boolean, gold: Bo
         Text(
             label, color = if (gold || focused) PremiumGold else TextMuted,
             fontSize = if (compact) 11.sp else 13.sp, fontWeight = FontWeight.Bold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp),
+            maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 2.dp),
         )
     }
 }

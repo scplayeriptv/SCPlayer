@@ -308,11 +308,11 @@ internal fun ExpiryPill(playlistId: String, modifier: Modifier = Modifier, compa
                 .clip(pill)
                 .background(Color(0xCC12100A))
                 .border(1.dp, Color(0xFFC9A24B).copy(alpha = 0.65f), pill)
-                .padding(horizontal = 14.dp, vertical = 7.dp),
+                .padding(horizontal = 11.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(Icons.Filled.CalendarMonth, null, tint = color, modifier = Modifier.size(20.dp))
+            Icon(Icons.Filled.CalendarMonth, null, tint = color, modifier = Modifier.size(16.dp))
             Text(
                 buildString {
                     append(stringResource(R.string.acc_expires))
@@ -320,7 +320,7 @@ internal fun ExpiryPill(playlistId: String, modifier: Modifier = Modifier, compa
                     append(dateTxt)
                     if (sub != null) { append(" · "); append(sub) }
                 },
-                color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                 maxLines = 1, softWrap = false,
             )
         }

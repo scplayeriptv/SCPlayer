@@ -1,0 +1,190 @@
+package com.sc.player.data
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.sc.player.BuildConfig
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
+import java.util.UUID
+
+/**
+ * نظام التفعيل زي IBO/CR Player:
+ * - كل جهاز له MAC ثابت (Premium.deviceCode) + Device Key سري ثابت.
+ * - أول تشغيل بيتسجل في السيرفر وتبدأ تجربة 7 أيام.
+ * - مصطفى يفعّل من لوحة التحكم شهر/سنة/مدى الحياة ويضيف playlist للعميل بالـ MAC،
+ *   والتطبيق يستلمها تلقائيًا عند التشغيل.
+ *
+ * القفل ورا BuildConfig.ACTIVATION_LOCK: نسخة مصطفى الحالية (release) مقفولة=false
+ * فمش هيتقفل عليه أبدًا، ونسخة المتجر (play) بس هي اللي تقفل بعد انتهاء التجربة.
+ * لو SUPABASE_URL/ANON_KEY فاضيين، مفيش قفل خالص (أمان لحد ما يتوصل السيرفر).
+ */
+object Activation {
+    enum class State { UNKNOWN, TRIAL, ACTIVE, EXPIRED, BLOCKED, OFFLINE }
+
+    var state by mutableStateOf(State.UNKNOWN)
+        private set
+    var plan by mutableStateOf("")
+        private set
+    var expiresAt by mutableStateOf(0L) // epoch ms، 0 = مدى الحياة/غير معروف
+        private set
+    var checking by mutableStateOf(false)
+        private set
+
+    private const val PREFS = "sc_activation"
+    const val WHATSAPP = "01550080653"
+
+    /** القفل مفعّل بس في نسخة المتجر وبعد توصيل السيرفر. */
+    val lockEnabled: Boolean
+        get() = BuildConfig.ACTIVATION_LOCK &&
+            BuildConfig.SUPABASE_URL.isNotBlank() &&
+            BuildConfig.SUPABASE_ANON_KEY.isNotBlank()
+
+    /** هل الشاشة مقفولة دلوقتي؟ أوفلاين ما يقفلش لو آخر حالة معروفة كانت شغالة. */
+    val locked: Boolean
+        get() = lockEnabled && (state == State.EXPIRED || state == State.BLOCKED)
+
+    fun mac(ctx: Context): String = Premium.deviceCode(ctx)
+
+    /** Device Key ثابت للجهاز، بيتولد مرة ويتحفظ. العميل يبعته مع الـ MAC. */
+    fun deviceKey(ctx: Context): String {
+        val sp = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        sp.getString("device_key", null)?.let { return it }
+        val key = UUID.randomUUID().toString().replace("-", "").take(12).uppercase()
+            .chunked(4).joinToString("-")
+        sp.edit().putString("device_key", key).apply()
+        return key
+    }
+
+    fun daysLeft(): Long =
+        if (expiresAt <= 0L) -1 else ((expiresAt - System.currentTimeMillis()) / 86_400_000L).coerceAtLeast(0)
+
+    /** يتحقق من الحالة عند التشغيل ويزامن الـ playlist. آمن يتنادى دايمًا. */
+    fun check(ctx: Context, onDone: () -> Unit = {}) {
+        val app = ctx.applicationContext
+        restore(app)
+        if (!lockEnabled) { onDone(); return }
+        if (checking) { onDone(); return }
+        checking = true
+        Thread {
+            var result: JSONObject? = null
+            try {
+                val body = JSONObject()
+                    .put("p_mac", mac(app))
+                    .put("p_device_key", deviceKey(app))
+                    .toString()
+                val c = URL("${BuildConfig.SUPABASE_URL.trimEnd('/')}/rest/v1/rpc/device_check")
+                    .openConnection() as HttpURLConnection
+                c.requestMethod = "POST"
+                c.connectTimeout = 10_000
+                c.readTimeout = 10_000
+                c.doOutput = true
+                c.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                c.setRequestProperty("Authorization", "Bearer ${BuildConfig.SUPABASE_ANON_KEY}")
+                c.setRequestProperty("Content-Type", "application/json")
+                c.outputStream.use { it.write(body.toByteArray()) }
+                if (c.responseCode in 200..299) {
+                    result = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+                }
+                c.disconnect()
+            } catch (_: Exception) {
+            }
+            val r = result
+            if (r != null && !r.has("error")) {
+                applyResult(app, r)
+                syncPlaylist(app, r.optJSONObject("playlist"))
+            } else if (state == State.UNKNOWN) {
+                // أول مرة ومن غير نت: ما نقفلش، التجربة تبدأ لما السيرفر يرد
+                post { state = State.OFFLINE }
+            }
+            post { checking = false; onDone() }
+        }.start()
+    }
+
+    private fun applyResult(ctx: Context, r: JSONObject) {
+        val st = when (r.optString("status")) {
+            "trial" -> State.TRIAL
+            "active" -> State.ACTIVE
+            "blocked" -> State.BLOCKED
+            else -> State.EXPIRED
+        }
+        val pl = r.optString("plan")
+        val exp = parseIso(r.optString("expires_at"))
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString("state", st.name).putString("plan", pl).putLong("expires_at", exp)
+            .apply()
+        post { state = st; plan = pl; expiresAt = exp }
+    }
+
+    private fun restore(ctx: Context) {
+        if (state != State.UNKNOWN) return
+        val sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val saved = sp.getString("state", null) ?: return
+        state = runCatching { State.valueOf(saved) }.getOrDefault(State.UNKNOWN)
+        plan = sp.getString("plan", "") ?: ""
+        expiresAt = sp.getLong("expires_at", 0L)
+        // لو آخر حالة تجربة/مفعّل وتاريخها عدى واحنا أوفلاين، تبقى منتهية
+        if ((state == State.TRIAL || state == State.ACTIVE) &&
+            expiresAt in 1 until System.currentTimeMillis()
+        ) state = State.EXPIRED
+    }
+
+    /** يستلم playlist العميل من اللوحة ويضيفها/يحدّثها تلقائيًا لو اتغيرت. */
+    private fun syncPlaylist(ctx: Context, p: JSONObject?) {
+        if (p == null) return
+        val url = when (p.optString("type")) {
+            "xtream" -> {
+                val host = p.optString("host"); val user = p.optString("username")
+                val pass = p.optString("password")
+                if (host.isBlank() || user.isBlank()) return
+                xtreamUrl(host, user, pass)
+            }
+            "m3u" -> p.optString("url").ifBlank { return }
+            else -> return
+        }
+        val name = p.optString("name").ifBlank { "SC Player" }
+        val hash = sha256(url)
+        val sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (sp.getString("playlist_hash", null) == hash) return
+        val repo = PlaylistRepository(ctx)
+        if (repo.playlists().any { it.url == url }) {
+            sp.edit().putString("playlist_hash", hash).apply(); return
+        }
+        kotlinx.coroutines.runBlocking {
+            repo.add(name, url).onSuccess {
+                sp.edit().putString("playlist_hash", hash).apply()
+                UserPrefs(ctx).setActive(it.id)
+            }
+        }
+    }
+
+    private fun sha256(s: String): String =
+        MessageDigest.getInstance("SHA-256").digest(s.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+
+    private fun parseIso(s: String): Long {
+        if (s.isBlank() || s == "null") return 0L
+        val patterns = listOf(
+            "yyyy-MM-dd'T'HH:mm:ss.SSSXXX", "yyyy-MM-dd'T'HH:mm:ssXXX",
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'",
+        )
+        for (pat in patterns) {
+            runCatching {
+                val f = SimpleDateFormat(pat, Locale.US)
+                if (pat.endsWith("'Z'")) f.timeZone = TimeZone.getTimeZone("UTC")
+                return f.parse(s)!!.time
+            }
+        }
+        return 0L
+    }
+
+    private fun post(block: () -> Unit) {
+        android.os.Handler(android.os.Looper.getMainLooper()).post(block)
+    }
+}
