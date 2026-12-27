@@ -67,13 +67,13 @@ fun AboutScreen() {
             Column(
                 mod.clip(shape).background(Color(0xFF17130C))
                     .border(1.dp, AboutGold.copy(alpha = 0.45f), shape)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = 16.dp, vertical = if (compact) 8.dp else 12.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
             ) {
                 Text(
                     stringResource(R.string.about_body),
-                    color = TextMuted, fontSize = if (compact) 12.sp else 14.sp,
-                    lineHeight = if (compact) 17.sp else 21.sp,
+                    color = TextMuted, fontSize = if (compact) 11.sp else 14.sp,
+                    lineHeight = if (compact) 15.sp else 21.sp,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
                     maxLines = if (compact) 2 else 4, overflow = TextOverflow.Ellipsis,
                 )
@@ -109,10 +109,10 @@ fun AboutScreen() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                 ) {
-                    SCLogo(if (compact) 110.dp else 140.dp)
+                    SCLogo(if (compact) 84.dp else 140.dp)
                     Text(
-                        "SC Player", fontSize = if (compact) 30.sp else 36.sp,
-                        fontWeight = FontWeight.ExtraBold, lineHeight = 40.sp,
+                        "SC Player", fontSize = if (compact) 26.sp else 36.sp,
+                        fontWeight = FontWeight.ExtraBold, lineHeight = if (compact) 32.sp else 40.sp,
                         style = TextStyle(brush = BrandBrush), maxLines = 1,
                     )
                     Text(
@@ -122,10 +122,10 @@ fun AboutScreen() {
                 }
                 Column(
                     Modifier.weight(1.15f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp, Alignment.CenterVertically),
                 ) {
                     infoCard(Modifier.fillMaxWidth())
-                    DeviceCodesCard(Modifier.fillMaxWidth())
+                    DeviceCodesCard(Modifier.fillMaxWidth(), compact)
                 }
             }
         } else {
@@ -153,21 +153,21 @@ fun AboutScreen() {
 @Composable
 private fun AboutRow(label: String, value: String, compact: Boolean = false, onClick: (() -> Unit)? = null) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = if (compact) 38.dp else 44.dp).clip(RoundedCornerShape(12.dp))
+        Modifier.fillMaxWidth().heightIn(min = if (compact) 30.dp else 44.dp).clip(RoundedCornerShape(12.dp))
             .background(Color.White.copy(alpha = 0.06f))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = if (compact) 4.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            label, color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-            lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            label, color = TextMuted, fontSize = if (compact) 12.sp else 13.sp, fontWeight = FontWeight.Bold,
+            lineHeight = if (compact) 15.sp else 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.width(130.dp),
         )
         Text(
             value, color = if (onClick != null) AboutGold else TextMain,
-            fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 20.sp,
+            fontSize = if (compact) 13.sp else 15.sp, fontWeight = FontWeight.Bold, lineHeight = if (compact) 17.sp else 20.sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )

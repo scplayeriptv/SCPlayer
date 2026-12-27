@@ -94,7 +94,7 @@ fun ActivationQr(size: Dp = 92.dp, modifier: Modifier = Modifier, english: Boole
             if (url.isBlank()) (if (english) "Activation QR — Coming Soon" else "QR موقع التفعيل — قريبًا")
             else url.removePrefix("https://").removePrefix("http://").trimEnd('/'),
             color = if (url.isBlank()) TextMuted else QrGold,
-            fontSize = 11.sp, fontWeight = FontWeight.Bold,
+            fontSize = if (size < 60.dp) 9.sp else 11.sp, lineHeight = if (size < 60.dp) 11.sp else 14.sp, fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
     }

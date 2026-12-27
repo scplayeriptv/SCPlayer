@@ -662,8 +662,8 @@ fun SettingsScreen(
         Modifier
             .fillMaxSize()
             .padding(horizontal = if (columns == 4) 24.dp else 16.dp)
-            .padding(top = if (compactH) 8.dp else 16.dp, bottom = if (compactH) 10.dp else 18.dp),
-        verticalArrangement = Arrangement.spacedBy(if (compactH) 8.dp else 12.dp),
+            .padding(top = if (compactH) 6.dp else 16.dp, bottom = if (compactH) 8.dp else 18.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compactH) 6.dp else 12.dp),
     ) {
         Row(
             Modifier.fillMaxWidth(),
@@ -1081,12 +1081,12 @@ private fun SettingTile(t: TileData) {
             .background(if (focused) Color(0xFF1E2129) else Color(0xFF14161C))
             .border(if (focused) 2.dp else 1.dp, if (focused) gold else gold.copy(alpha = 0.22f), shape)
             .clickable(role = Role.Button, onClick = t.onClick)
-            .padding(horizontal = 10.dp, vertical = if (compact) 6.dp else 12.dp),
+            .padding(horizontal = 10.dp, vertical = if (compact) 4.dp else 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Box(contentAlignment = Alignment.TopEnd) {
-            Icon(t.icon, null, tint = t.accent, modifier = Modifier.size(if (compact) 30.dp else 40.dp))
+            Icon(t.icon, null, tint = t.accent, modifier = Modifier.size(if (compact) 24.dp else 40.dp))
             if (t.on != null) {
                 Box(
                     Modifier
@@ -1095,11 +1095,12 @@ private fun SettingTile(t: TileData) {
                 )
             }
         }
-        Spacer(Modifier.height(if (compact) 4.dp else 8.dp))
+        Spacer(Modifier.height(if (compact) 2.dp else 8.dp))
         Text(
             t.title,
             color = TextMain,
-            fontSize = if (compact) 14.sp else 16.sp,
+            fontSize = if (compact) 13.sp else 16.sp,
+            lineHeight = if (compact) 16.sp else 20.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1111,6 +1112,7 @@ private fun SettingTile(t: TileData) {
                 it,
                 color = TextMuted,
                 fontSize = if (compact) 10.sp else 11.sp,
+                lineHeight = if (compact) 12.sp else 14.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,

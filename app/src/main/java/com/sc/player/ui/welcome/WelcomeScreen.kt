@@ -184,7 +184,7 @@ private fun IdentityPanel(compact: Boolean, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        SCLogo(if (compact) 92.dp else 148.dp)
+        SCLogo(if (compact) 80.dp else 148.dp)
         Text(
             "SC Player",
             fontSize = if (compact) 30.sp else 44.sp,
@@ -200,8 +200,8 @@ private fun IdentityPanel(compact: Boolean, modifier: Modifier = Modifier) {
         Text(
             "تجربة مشاهدة بلا حدود",
             color = WelcomeCream,
-            fontSize = if (compact) 23.sp else 36.sp,
-            lineHeight = if (compact) 29.sp else 46.sp,
+            fontSize = if (compact) 21.sp else 36.sp,
+            lineHeight = if (compact) 27.sp else 46.sp,
             fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center,
             maxLines = 1,

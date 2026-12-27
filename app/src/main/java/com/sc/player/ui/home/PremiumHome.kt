@@ -479,7 +479,7 @@ private fun ArchPortal(
     val glowAlpha by animateFloatAsState(if (focused || pressed) 0.85f else 0.35f, tween(220), label = "portalGlowAlpha")
     val borderW by animateDpAsState(if (focused) 2.5.dp else 1.6.dp, tween(180), label = "portalBorder")
     val fmt = remember { NumberFormat.getNumberInstance(Locale.US) }
-    Box(
+    BoxWithConstraints(
         modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .shadow(glow, ArchShape, ambientColor = PalaceGold.copy(alpha = glowAlpha), spotColor = PalaceGold.copy(alpha = glowAlpha))
@@ -502,18 +502,19 @@ private fun ArchPortal(
             ),
         )
         Box(Modifier.fillMaxSize().padding(6.dp).border(0.8.dp, PalaceGold.copy(alpha = 0.4f), ArchShape))
+        val shortPortal = maxHeight < 175.dp
         Column(
-            Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = if (compact) 12.dp else 18.dp),
+            Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = if (shortPortal) 8.dp else if (compact) 12.dp else 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Box(
-                    Modifier.size(if (compact) 38.dp else 48.dp).clip(CircleShape)
+                    Modifier.size(if (shortPortal) 30.dp else if (compact) 38.dp else 48.dp).clip(CircleShape)
                         .background(Color(0xCC12100A)).border(1.dp, PalaceLine, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(icon, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(if (compact) 23.dp else 29.dp))
+                    Icon(icon, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(if (shortPortal) 18.dp else if (compact) 23.dp else 29.dp))
                 }
                 if (locked) {
                     Row(
@@ -542,18 +543,18 @@ private fun ArchPortal(
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    label, color = TextMain, fontSize = if (compact) 15.sp else 19.sp,
+                    label, color = TextMain, fontSize = if (shortPortal) 13.sp else if (compact) 15.sp else 19.sp,
                     fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
                 )
                 if (count != null) {
                     Text(
-                        fmt.format(count), color = PremiumGold, fontSize = if (compact) 16.sp else 21.sp,
+                        fmt.format(count), color = PremiumGold, fontSize = if (shortPortal) 14.sp else if (compact) 16.sp else 21.sp,
                         fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false,
                         modifier = Modifier.padding(top = 3.dp),
                     )
                 }
-                Box(
+                if (!shortPortal) Box(
                     Modifier.padding(top = 8.dp).size(if (compact) 26.dp else 32.dp)
                         .clip(CircleShape).border(1.dp, PalaceLine, CircleShape),
                     contentAlignment = Alignment.Center,
@@ -683,7 +684,7 @@ private fun ContinueCard(ch: Channel, compact: Boolean, modifier: Modifier = Mod
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
     ) {
         Box(
-            Modifier.fillMaxWidth().height(if (compact) 62.dp else 118.dp)
+            Modifier.fillMaxWidth().height(if (compact) 48.dp else 118.dp)
                 .background(Color(0xFF16130C)),
             contentAlignment = Alignment.Center,
         ) {
@@ -719,7 +720,7 @@ private fun ContinueCard(ch: Channel, compact: Boolean, modifier: Modifier = Mod
             }
         }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (compact) 5.dp else 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {

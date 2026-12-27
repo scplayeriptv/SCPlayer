@@ -69,9 +69,9 @@ fun AccountScreen(playlistId: String) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                SCLogo(if (wide) 46.dp else 54.dp)
+                SCLogo(if (wide) 40.dp else 54.dp)
                 Column {
-                    Text("حسابي", color = TextMain, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 28.sp)
+                    Text("حسابي", color = TextMain, fontSize = if (wide) 21.sp else 24.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 25.sp)
                     Text("Account", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold, lineHeight = 16.sp)
                 }
             }
@@ -134,9 +134,12 @@ fun AccountCard(playlistId: String, modifier: Modifier = Modifier, fillHeight: B
             .border(1.dp, Gold.copy(alpha = 0.45f), shape).padding(14.dp),
     ) {
         val twoCols = maxWidth > 560.dp
+        // شاشة قصيرة (موبايل بالعرض): أحجام مضغوطة محسوبة عشان كل قيمة
+        // وزر يبانوا كاملين — الصفوف ما بتتضغطش بـ weight أقل من محتواها
+        val compact = fillHeight && maxHeight < 430.dp
         Column(
             if (fillHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
         ) {
             if (twoCols) {
                 Row(
@@ -148,50 +151,51 @@ fun AccountCard(playlistId: String, modifier: Modifier = Modifier, fillHeight: B
                         Modifier.weight(1f).then(if (fillHeight) Modifier.fillMaxHeight() else Modifier),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        SectionTitle("بيانات الجهاز")
+                        SectionTitle("بيانات الجهاز", compact)
                         deviceRows.forEach { r ->
-                            InfoRow(r.label, r.value, r.mono, if (fillHeight) Modifier.weight(1f) else Modifier) {
+                            InfoRow(r.label, r.value, r.mono, compact) {
                                 r.copyLabel?.let { copy(ctx, it, r.value) }
                             }
                         }
                         Box(
                             Modifier.fillMaxWidth().then(if (fillHeight) Modifier.weight(2f) else Modifier),
                             contentAlignment = Alignment.Center,
-                        ) { ActivationQr(96.dp) }
+                        ) { ActivationQr(if (compact) 62.dp else 96.dp) }
                     }
                     // قسم حساب العميل
                     Column(
                         Modifier.weight(1f).then(if (fillHeight) Modifier.fillMaxHeight() else Modifier),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        SectionTitle("حساب العميل")
+                        SectionTitle("حساب العميل", compact)
                         customerRows.forEach { r ->
-                            InfoRow(r.label, r.value, r.mono, if (fillHeight) Modifier.weight(1f) else Modifier) {
+                            InfoRow(r.label, r.value, r.mono, compact) {
                                 r.copyLabel?.let { copy(ctx, it, r.value) }
                             }
                         }
+                        if (fillHeight) Box(Modifier.weight(1f))
                     }
                 }
             } else {
-                SectionTitle("بيانات الجهاز")
+                SectionTitle("بيانات الجهاز", compact)
                 deviceRows.forEach { r ->
-                    InfoRow(r.label, r.value, r.mono, if (fillHeight) Modifier.weight(1f) else Modifier) {
+                    InfoRow(r.label, r.value, r.mono, compact) {
                         r.copyLabel?.let { copy(ctx, it, r.value) }
                     }
                 }
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    ActivationQr(84.dp)
+                    ActivationQr(if (compact) 62.dp else 84.dp)
                 }
-                SectionTitle("حساب العميل")
+                SectionTitle("حساب العميل", compact)
                 customerRows.forEach { r ->
-                    InfoRow(r.label, r.value, r.mono, if (fillHeight) Modifier.weight(1f) else Modifier) {
+                    InfoRow(r.label, r.value, r.mono, compact) {
                         r.copyLabel?.let { copy(ctx, it, r.value) }
                     }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(
-                    Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(50))
+                    Modifier.weight(1f).height(if (compact) 40.dp else 46.dp).clip(RoundedCornerShape(50))
                         .background(Brush.horizontalGradient(listOf(Gold, Gold2)))
                         .clickable {
                             copy(ctx, "بيانات التفعيل", "MAC Device: $mac\nPIN Device: $pin")
@@ -199,7 +203,7 @@ fun AccountCard(playlistId: String, modifier: Modifier = Modifier, fillHeight: B
                     contentAlignment = Alignment.Center,
                 ) { Text("نسخ بيانات التفعيل", color = Color(0xFF3A2400), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
                 Box(
-                    Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(50))
+                    Modifier.weight(1f).height(if (compact) 40.dp else 46.dp).clip(RoundedCornerShape(50))
                         .background(Color.White.copy(alpha = 0.10f))
                         .border(1.dp, Gold.copy(alpha = 0.5f), RoundedCornerShape(50))
                         .clickable { Activation.check(ctx) },
@@ -217,17 +221,17 @@ fun AccountCard(playlistId: String, modifier: Modifier = Modifier, fillHeight: B
 
 /** صف واحد: عنوان فوق وقيمة كاملة تحته + نسخ، من غير قص ولا تداخل. */
 @Composable
-private fun SectionTitle(text: String) {
+private fun SectionTitle(text: String, compact: Boolean = false) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
             .background(Gold.copy(alpha = 0.14f))
             .border(1.dp, Gold.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.width(4.dp).height(18.dp).clip(RoundedCornerShape(2.dp)).background(Gold))
-        Text(text, color = Gold, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 21.sp, maxLines = 1)
+        Box(Modifier.width(4.dp).height(if (compact) 15.dp else 18.dp)).clip(RoundedCornerShape(2.dp)).background(Gold))
+        Text(text, color = Gold, fontSize = if (compact) 15.sp else 17.sp, fontWeight = FontWeight.ExtraBold, lineHeight = if (compact) 19.sp else 21.sp, maxLines = 1)
     }
 }
 
@@ -236,19 +240,19 @@ private fun InfoRow(
     label: String,
     value: String,
     mono: Boolean,
-    modifier: Modifier = Modifier,
+    compact: Boolean = false,
     onCopy: () -> Unit,
 ) {
     val hasCopy = label.startsWith("MAC") || label.startsWith("PIN")
     Column(
-        modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
             .background(Color.White.copy(alpha = 0.06f))
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 7.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            label, color = TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-            lineHeight = 14.sp, maxLines = 1,
+            label, color = TextMuted, fontSize = if (compact) 10.sp else 11.sp, fontWeight = FontWeight.Bold,
+            lineHeight = if (compact) 13.sp else 14.sp, maxLines = 1,
         )
         Row(
             Modifier.fillMaxWidth(),
@@ -256,8 +260,8 @@ private fun InfoRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                value, color = TextMain, fontSize = if (mono) 16.sp else 15.sp,
-                fontWeight = FontWeight.ExtraBold, lineHeight = 20.sp,
+                value, color = TextMain, fontSize = if (compact) 14.sp else if (mono) 16.sp else 15.sp,
+                fontWeight = FontWeight.ExtraBold, lineHeight = if (compact) 18.sp else 20.sp,
                 fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
                 maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
                 modifier = Modifier.weight(1f),
@@ -267,8 +271,8 @@ private fun InfoRow(
                     Modifier.clip(RoundedCornerShape(50)).background(Gold.copy(alpha = 0.16f))
                         .border(1.dp, Gold.copy(alpha = 0.55f), RoundedCornerShape(50))
                         .clickable(onClick = onCopy)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                ) { Text("نسخ", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                        .padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 6.dp),
+                ) { Text("نسخ", color = Gold, fontSize = if (compact) 11.sp else 12.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
             }
         }
     }
