@@ -227,12 +227,17 @@ private fun WidePalace(
     onToggleFav: (String) -> Unit, profile: Profile, onProfile: () -> Unit, onPro: () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val compact = maxHeight < 500.dp
-        val mainH = if (compact) 228.dp else 372.dp
+        val compact = maxHeight < 560.dp
+        // شاشة واحدة كاملة من غير سكرول: ارتفاع البوابات بيتحسب من اللي
+        // فاضل بعد الشريط العلوي وأكمل المشاهدة والشريط السفلي.
+        val reserve = (if (compact) 38.dp else 46.dp) +
+            (if (quick.isNotEmpty()) (if (compact) 116.dp else 168.dp) else 0.dp) +
+            (if (compact) 46.dp else 58.dp) + 26.dp
+        val mainH = (maxHeight - reserve).coerceIn(138.dp, 372.dp)
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(horizontal = if (compact) 18.dp else 30.dp, vertical = if (compact) 8.dp else 14.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp),
+            Modifier.fillMaxSize()
+                .padding(horizontal = if (compact) 18.dp else 30.dp, vertical = if (compact) 6.dp else 12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
         ) {
             // تنقل علوي نصي خفيف + براند + PRO
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 4.dp)) {
@@ -247,8 +252,6 @@ private fun WidePalace(
                 Spacer(Modifier.width(if (compact) 6.dp else 12.dp))
                 ExpiryPill(playlistId, topBar = true)
                 Box(Modifier.weight(1f))
-                // PRO لوحدها فوق على الشمال (نهاية الصف في RTL)
-                com.sc.player.ui.premium.ProBadge()
             }
             // المسرح: نص يمين (RTL أول) + قوس كبير + بوابات أقسام
             Row(
@@ -258,11 +261,11 @@ private fun WidePalace(
             ) {
                 HeroText(
                     hero, favs, compact, playlistId, playlistName, profile, onProfile,
-                    Modifier.weight(1.15f).fillMaxHeight(),
+                    Modifier.weight(0.95f).fillMaxHeight(),
                     onPlay = { onPlayRecent(0) }, onToggleFav = onToggleFav, onLive = { onOpen(Dest.LiveTv) },
                 )
                 Row(
-                    Modifier.weight(1.9f).fillMaxHeight(),
+                    Modifier.weight(2.1f).fillMaxHeight(),
                     horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 16.dp),
                 ) {
                     ArchPortal(stringResource(R.string.nav_live_tv), counts[Kind.Live], Icons.Filled.LiveTv, R.drawable.portal_live, live = true, compact = compact, locked = Kind.Live.name in lockedSections, modifier = Modifier.weight(1f).fillMaxHeight()) { onOpen(Dest.LiveTv) }
@@ -379,9 +382,9 @@ private fun HeroText(
         }
         Text(
             hero?.name ?: "SC Player",
-            color = TextMain, fontSize = if (compact) 26.sp else 40.sp, fontWeight = FontWeight.ExtraBold,
+            color = TextMain, fontSize = if (compact) 22.sp else 40.sp, fontWeight = FontWeight.ExtraBold,
             maxLines = 2, overflow = TextOverflow.Ellipsis,
-            lineHeight = if (compact) 32.sp else 48.sp,
+            lineHeight = if (compact) 27.sp else 48.sp,
             modifier = Modifier.padding(top = 6.dp),
         )
         if (!hero?.group.isNullOrBlank()) {
@@ -621,7 +624,7 @@ private fun ContinueRow(quick: List<Channel>, compact: Boolean, onPlayQuick: (In
                 )
             }
             LazyRow(
-                Modifier.fillMaxWidth().padding(top = 8.dp),
+                Modifier.fillMaxWidth().padding(top = if (compact) 4.dp else 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 itemsIndexed(quick.take(18), key = { _, ch -> ch.url }) { i, ch ->
@@ -647,7 +650,7 @@ private fun ContinueCard(ch: Channel, compact: Boolean, modifier: Modifier = Mod
         label = "continueScale",
     )
     val shape = RoundedCornerShape(14.dp)
-    val cardW = if (compact) 104.dp else 128.dp
+    val cardW = if (compact) 88.dp else 118.dp
     Column(
         modifier
             .width(cardW)
@@ -659,7 +662,7 @@ private fun ContinueCard(ch: Channel, compact: Boolean, modifier: Modifier = Mod
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
     ) {
         Box(
-            Modifier.fillMaxWidth().height(if (compact) 118.dp else 150.dp)
+            Modifier.fillMaxWidth().height(if (compact) 62.dp else 118.dp)
                 .background(Color(0xFF16130C)),
             contentAlignment = Alignment.Center,
         ) {

@@ -2,7 +2,10 @@ package com.sc.player.ui.splash
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -10,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -57,17 +61,22 @@ fun SplashScreen(onFinish: () -> Unit) {
         onFinish()
     }
 
+    // الإطار نفسه (16:9) بيتصغّر ويتوسّط على أسود بدل ملء الشاشة والقص:
+    // الختم يبقى حوالي 45% من ارتفاع الشاشة واسم SC Player باين تحته كامل.
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF030303))) {
         val bitmap = frames.getOrNull(index) ?: frames.lastOrNull()
         if (bitmap != null) {
-            Image(
-                bitmap = bitmap,
-                contentDescription = "SC Player",
-                // لاندسكيب: ملء الشاشة زي المعاينة. بورتريه: عرض كامل على أسود
-                // عشان الاسم ما يتقصش من الجناب.
-                contentScale = if (maxWidth > maxHeight) ContentScale.Crop else ContentScale.Fit,
-                modifier = Modifier.fillMaxSize(),
-            )
+            val landscape = maxWidth > maxHeight
+            val frameH = if (landscape) maxHeight * 0.84f else (maxWidth * 0.94f) * 9f / 16f
+            val frameW = if (landscape) frameH * 16f / 9f else maxWidth * 0.94f
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = "SC Player",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.width(frameW).height(frameH),
+                )
+            }
         }
     }
 }
