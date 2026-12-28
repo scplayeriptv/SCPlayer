@@ -110,12 +110,30 @@ fun ContentScreen(
     var query by rememberSaveable(kind.name) { mutableStateOf("") }
     var sortMode by rememberSaveable(kind.name) { mutableStateOf(0) }
     var highlighted by remember { mutableStateOf<Channel?>(null) }
-    var previewCh by remember { mutableStateOf<Channel?>(null) }
-    var lastRecentUrl by rememberSaveable(kind.name) { mutableStateOf<String?>(null) }
-
-    val baseGroups = remember(items) { items.groupingBy { it.group }.eachCount().entries.toList() }
     val ctx = LocalContext.current
     val userPrefs = remember { UserPrefs(ctx) }
+    // قناة المعاينة تتحسب فورًا من أول فريم: راجعين من ملء الشاشة نلاقي نفس
+    // القناة الشغالة (اسمها وأزرارها ثابتين)، مش null لحد ما البيانات تحمل
+    // فالمشغّل يقف والمعاينة تتجمد. أول فتح خالص مفيش معاينة تلقائية.
+    var previewUrl by remember(kind.name) {
+        mutableStateOf(
+            if (kind == Kind.Live && PreviewSession.played) {
+                val candidates = if (userPrefs.playerEngine() == 1) {
+                    listOf(com.sc.player.data.SharedPlayer.returnUrl, userPrefs.recents().firstOrNull())
+                } else {
+                    listOf(
+                        com.sc.player.data.SharedPlayer.loadedUrl,
+                        com.sc.player.data.SharedPlayer.returnUrl,
+                        userPrefs.recents().firstOrNull(),
+                    )
+                }
+                candidates.firstOrNull { c -> c != null && items.any { it.url == c } }
+            } else null,
+        )
+    }
+    val previewCh = remember(items, previewUrl) { items.firstOrNull { it.url == previewUrl } }
+
+    val baseGroups = remember(items) { items.groupingBy { it.group }.eachCount().entries.toList() }
     var catMode by remember(kind) { mutableIntStateOf(userPrefs.catMode(kind.name)) }
     var catOrder by remember(kind) { mutableStateOf(userPrefs.catOrder(kind.name)) }
     var favOrder by remember { mutableStateOf(userPrefs.favOrder()) }
@@ -190,12 +208,24 @@ fun ContentScreen(
         }
     }
     val live = kind == Kind.Live
-    // رجعنا من المشغّل: المعاينة تعرض آخر قناة اتشغّلت مش قناة تانية
-    LaunchedEffect(cont.firstOrNull()?.url) {
-        val top = cont.firstOrNull()
-        if (live && top != null && PreviewSession.played && top.url != lastRecentUrl) {
-            lastRecentUrl = top.url
-            previewCh = top
+    // القنوات وصلت بعد ما الشاشة اتركّبت: نرجّع قناة المعاينة الشغالة فورًا.
+    // ولو بدّلنا قناة جوه ملء الشاشة، آخر قناة اتشغّلت هي اللي ترجع في المعاينة
+    // (من غير شرط يمنع الرجوع لنفس القناة مرة تانية).
+    LaunchedEffect(items, cont.firstOrNull()?.url) {
+        if (!live || !PreviewSession.played) return@LaunchedEffect
+        val current = if (userPrefs.playerEngine() == 1) {
+            com.sc.player.data.SharedPlayer.returnUrl ?: cont.firstOrNull()?.url
+        } else {
+            com.sc.player.data.SharedPlayer.loadedUrl
+                ?: com.sc.player.data.SharedPlayer.returnUrl
+                ?: cont.firstOrNull()?.url
+        }
+        if (current != null && previewUrl != current && items.any { it.url == current }) {
+            // ما نسرقش اختيار المستخدم وهو بيقلّب في القائمة: التزامن بس لو
+            // المعاينة فاضية أو البث الشغال فعلًا هو القناة دي.
+            if (previewUrl == null || com.sc.player.data.SharedPlayer.loadedUrl == current ||
+                com.sc.player.data.SharedPlayer.returnUrl == current
+            ) previewUrl = current
         }
     }
     val posters = kind == Kind.Movies || kind == Kind.Series
@@ -362,7 +392,9 @@ fun ContentScreen(
                 )
             }
             if (live) {
-                val shownCh = previewCh?.takeIf { p -> filtered.any { it.url == p.url } }
+                // المعاينة تفضل ثابتة حتى لو تصنيف القائمة الحالي مش شاملها:
+                // إخفاؤها لحظيًا كان بيخفي الاسم والأزرار ويوقف البث.
+                val shownCh = previewCh
                 LiveBrowser(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     groups = shownGroups,
@@ -380,8 +412,13 @@ fun ContentScreen(
                     favs = favs,
                     epgTick = epgTick,
                     preview = shownCh,
-                    onPreview = { previewCh = it },
-                    onPlay = { i -> PreviewSession.played = true; onPlay(filtered, i) },
+                    onPreview = { previewUrl = it.url },
+                    onPlay = { i ->
+                        PreviewSession.played = true
+                        // التكبير من صف القناة زي الضغط على المعاينة: نفس البث يكمل
+                        com.sc.player.data.SharedPlayer.handoff = true
+                        onPlay(filtered, i)
+                    },
                     onToggleFav = onToggleFav,
                     onGuide = { onGuide(filtered) },
                     sortMode = sortMode,
@@ -562,119 +599,6 @@ private fun SortMenu(mode: Int, onPick: (Int) -> Unit) {
             androidx.compose.material3.DropdownMenuItem(text = { Text("⇅ " + stringResource(R.string.order_cats)) }, onClick = { OrderBus.handler?.invoke(1); open = false })
             androidx.compose.material3.DropdownMenuItem(text = { Text("⇅ " + stringResource(R.string.order_favs)) }, onClick = { OrderBus.handler?.invoke(2); open = false })
         }
-    }
-}
-
-/** لوحة التصنيفات (يسار): أيقونة النوع + رجوع + بحث + الصفوف. */
-@Composable
-private fun CategoryPanel(
-    modifier: Modifier,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    compactH: Boolean,
-    onBack: () -> Unit,
-    showBack: Boolean,
-    catQuery: String,
-    onCatQuery: (String) -> Unit,
-    hint: String,
-    allLabel: String,
-    allCount: Int,
-    favLabel: String,
-    favCount: Int,
-    contLabel: String,
-    contCount: Int,
-    newLabel: String,
-    newCount: Int,
-    groups: List<Map.Entry<String, Int>>,
-    selected: String?,
-    onSelect: (String?) -> Unit,
-) {
-    Column(modifier.background(Panel.copy(alpha = 0.92f))) {
-        if (!compactH) {
-            Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
-                androidx.compose.material3.Icon(icon, contentDescription = null, tint = Cyan, modifier = Modifier.size(52.dp))
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            if (showBack) {
-                Text(
-                    "↩ " + stringResource(R.string.back),
-                    color = TextMain,
-                    fontSize = 14.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = onBack).padding(horizontal = 8.dp, vertical = 6.dp),
-                )
-            } else {
-                Box(Modifier)
-            }
-            if (compactH) androidx.compose.material3.Icon(icon, contentDescription = null, tint = Cyan, modifier = Modifier.size(22.dp))
-        }
-        SearchPill(catQuery, onCatQuery, hint, Modifier.padding(horizontal = 10.dp, vertical = 4.dp).fillMaxWidth().height(40.dp))
-        LazyColumn(
-            Modifier.weight(1f).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 10.dp),
-        ) {
-            if (catQuery.isBlank()) {
-                item { CategoryRow(contLabel, contCount, selected == CONT_KEY) { onSelect(CONT_KEY) } }
-                item { CategoryRow(allLabel, allCount, selected == null) { onSelect(null) } }
-                item { CategoryRow(favLabel, favCount, selected == FAV_KEY) { onSelect(FAV_KEY) } }
-                item { CategoryRow(newLabel, newCount, selected == NEW_KEY) { onSelect(NEW_KEY) } }
-            }
-            items(groups) { g -> CategoryRow(g.key, g.value, selected == g.key) { onSelect(g.key) } }
-        }
-    }
-}
-
-@Composable
-private fun CategoryRow(label: String, count: Int, selected: Boolean, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(10.dp)
-    val fill: androidx.compose.ui.graphics.Brush = when {
-        selected -> BrandBrush
-        focused -> androidx.compose.ui.graphics.SolidColor(Cyan.copy(alpha = 0.20f))
-        else -> androidx.compose.ui.graphics.SolidColor(Color(0x14FFFFFF))
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .onFocusChanged { focused = it.isFocused }
-            .clip(shape)
-            .background(fill, shape)
-            .then(if (focused) Modifier.border(2.dp, Cyan, shape) else Modifier)
-            .clickable(role = Role.Tab, onClick = onClick)
-            .padding(start = 8.dp, end = 10.dp, top = 11.dp, bottom = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(
-            Modifier
-                .width(4.dp)
-                .height(18.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(if (selected) Color.White else if (focused) Cyan else Color.Transparent),
-        )
-        Text(
-            label,
-            color = if (selected) Ink else TextMain,
-            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
-            fontSize = 14.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            count.toString(),
-            color = if (selected) Ink else TextMuted,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .clip(RoundedCornerShape(10.dp))
-                .background(if (selected) Color(0x33000000) else Color(0x22FFFFFF))
-                .padding(horizontal = 8.dp, vertical = 3.dp),
-        )
     }
 }
 
@@ -903,6 +827,7 @@ private fun LiveBrowser(
                     color = TextMain,
                     fontSize = if (dense) 14.sp else 17.sp,
                     fontWeight = FontWeight.Bold,
+                    minLines = 1,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

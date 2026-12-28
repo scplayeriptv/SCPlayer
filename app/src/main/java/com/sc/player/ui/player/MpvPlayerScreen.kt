@@ -182,12 +182,18 @@ fun MpvPlayerScreen(startIndex: Int, onBack: () -> Unit, onFail: () -> Unit) {
         }
     }
 
+    val exitChannel by androidx.compose.runtime.rememberUpdatedState(channel)
+    val exitPaused by androidx.compose.runtime.rememberUpdatedState(paused)
     DisposableEffect(Unit) {
         val ok = engine.start(UserPrefs(ctx).hardwareDecoding())
         started = ok
         if (ok) holder?.let { engine.attach(it.surface) }
         onDispose {
             saveNow()
+            // mpv بيتمسح عند الرجوع: المعاينة تحمل نفس القناة فورًا من غير مهلة،
+            // وبنفس حالة التشغيل/الإيقاف اللي سابها عليها.
+            com.sc.player.data.SharedPlayer.returnUrl = exitChannel.url
+            com.sc.player.data.SharedPlayer.userPaused = exitPaused
             engine.detach()
             engine.destroy()
         }

@@ -37,6 +37,14 @@ object SharedPlayer {
     /** رابط آخر بث اتوقف قصدًا (قفل PiP مثلًا): المعاينة ما ترجعش تشغّله لوحدها. */
     @Volatile var suppressUrl: String? = null
 
+    /** المستخدم وقّف بنفسه في ملء الشاشة: المعاينة ترجع واقفة زي ما سابها. */
+    @Volatile var userPaused: Boolean = false
+
+    /** آخر قناة كنا فيها ملء الشاشة: المعاينة ترجع لها فورًا من غير مهلة اختيار. */
+    @Volatile var returnUrl: String? = null
+
+    private var boundTexture: TextureView? = null
+
     fun get(ctx: Context): ExoPlayer {
         instance?.let { return it }
         val app = ctx.applicationContext
@@ -85,7 +93,12 @@ object SharedPlayer {
     fun textureView(ctx: Context): TextureView {
         val view = texture ?: TextureView(ctx.applicationContext).also { texture = it }
         (view.parent as? ViewGroup)?.removeView(view)
-        get(ctx).setVideoTextureView(view)
+        // نفس السطح مربوط أصلًا: إعادة الربط بتمسح الفريم وبتجمّد الصورة لحظة الرجوع.
+        // مستمع السطح اللي ExoPlayer سجّله بيربط تاني لوحده لما الـ TextureView يتركّب.
+        if (boundTexture !== view) {
+            get(ctx).setVideoTextureView(view)
+            boundTexture = view
+        }
         return view
     }
 

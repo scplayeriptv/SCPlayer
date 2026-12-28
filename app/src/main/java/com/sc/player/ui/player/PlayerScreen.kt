@@ -191,12 +191,18 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
     }
 
     val inPip by PipState.inPip
+    val exitChannel by androidx.compose.runtime.rememberUpdatedState(channel)
     DisposableEffect(Unit) {
         PipState.playerActive = true
         PipState.autoEnter = prefs.pip()
+        // دخلنا ملء الشاشة: المعاينة ما توقفش البث وهي بتتفكك ورا الانتقال.
+        com.sc.player.data.SharedPlayer.handoff = true
         onDispose {
             PipState.playerActive = false
             PipState.inPip.value = false
+            // الرجوع للقائمة: المعاينة تكمل نفس القناة فورًا بنفس حالة التشغيل.
+            com.sc.player.data.SharedPlayer.returnUrl = exitChannel.url
+            com.sc.player.data.SharedPlayer.userPaused = !player.playWhenReady
         }
     }
     LaunchedEffect(ratio) { PipState.ratio = ratio }
@@ -424,6 +430,7 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
         if (com.sc.player.data.SharedPlayer.isLoaded(channel.url) && !cast.active) {
             // جايين من المعاينة: نفس البث شغّال، نكبر الشاشة بس من غير إعادة تحميل
             buffering = player.playbackState == Player.STATE_BUFFERING
+            com.sc.player.data.SharedPlayer.userPaused = false
             player.playWhenReady = true
         } else {
             val item = MediaItem.Builder().setUri(channel.url).setMediaId(channel.url).build()
@@ -530,8 +537,10 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
     }
     fun toggle() {
         if (player.isPlaying) {
+            com.sc.player.data.SharedPlayer.userPaused = true
             player.pause()
         } else {
+            com.sc.player.data.SharedPlayer.userPaused = false
             // تشغيل يدوي بعد إيقاف نهائي (قفل PiP): نعيد التحميل من نفس القناة.
             com.sc.player.data.SharedPlayer.suppressAutoPlay = false
             com.sc.player.data.SharedPlayer.suppressUrl = null

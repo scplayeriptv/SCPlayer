@@ -107,31 +107,47 @@ internal fun MiniPlayer(url: String?, modifier: Modifier = Modifier, onTap: () -
         triedHls[0] = false
         retries[0] = 0
         if (url == null) {
-            com.sc.player.data.SharedPlayer.stop()
+            // null لحظي أثناء الرجوع من ملء الشاشة (القائمة لسه بترجع قناتها):
+            // ما نوقفش البث أبدًا هنا، وإلا المعاينة تتجمد وتعيد التحميل من الصفر.
+            // الإيقاف الحقيقي بيحصل في onDispose لما نسيب الشاشة فعلًا.
             return@LaunchedEffect
         }
         // راجعين من ملء الشاشة لنفس القناة: البث شغّال أصلًا، نكمل فورًا
         // من غير setMediaItem/prepare فمفيش تجميد ولا إعادة تحميل.
         if (com.sc.player.data.SharedPlayer.isLoaded(url)) {
             buffering = player.playbackState == Player.STATE_BUFFERING
-            if (!com.sc.player.data.SharedPlayer.suppressAutoPlay) player.playWhenReady = true
+            // حالة التشغيل تتزامن: لو وقّف بنفسه في ملء الشاشة المعاينة تفضل واقفة.
+            if (!com.sc.player.data.SharedPlayer.suppressAutoPlay &&
+                !com.sc.player.data.SharedPlayer.userPaused
+            ) player.playWhenReady = true
             com.sc.player.data.SharedPlayer.suppressAutoPlay = false
+            if (com.sc.player.data.SharedPlayer.returnUrl == url) {
+                com.sc.player.data.SharedPlayer.returnUrl = null
+            }
             return@LaunchedEffect
         }
-        delay(600)
+        // قناة جديدة بالاختيار: مهلة قصيرة عشان التقليب السريع ما يحمّلش كل قناة.
+        // لكن الرجوع من ملء الشاشة (mpv مثلًا والمشغّل اتدمر) من غير مهلة خالص.
+        val returning = com.sc.player.data.SharedPlayer.returnUrl == url
+        if (returning) com.sc.player.data.SharedPlayer.returnUrl = null
+        if (!returning) delay(600)
+        // اختيار قناة جديدة = تشغيل؛ الرجوع واقف من ملء الشاشة = يفضل واقف.
+        val stayPaused = returning && com.sc.player.data.SharedPlayer.userPaused
+        if (!stayPaused) com.sc.player.data.SharedPlayer.userPaused = false
         com.sc.player.data.SharedPlayer.loadedUrl = url
         player.setMediaItem(MediaItem.Builder().setUri(url).setMediaId(url).build())
         player.prepare()
         // بث اتوقف قصدًا (قفل PiP/مؤقّت نوم): المعاينة ما ترجعش تشغّله لوحدها.
         val suppressed = com.sc.player.data.SharedPlayer.suppressAutoPlay &&
             com.sc.player.data.SharedPlayer.suppressUrl == url
-        player.playWhenReady = !suppressed
+        player.playWhenReady = !suppressed && !stayPaused
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }
     LifecycleEventEffect(Lifecycle.Event.ON_START) {
         val suppressed = com.sc.player.data.SharedPlayer.suppressAutoPlay &&
             com.sc.player.data.SharedPlayer.suppressUrl == url
         if (url != null && !failed && !suppressed &&
+            !com.sc.player.data.SharedPlayer.userPaused &&
             player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED
         ) player.play()
     }
