@@ -243,6 +243,6 @@ internal fun ProfileChip(p: Profile, onClick: () -> Unit, modifier: Modifier = M
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(p.avatarEmoji(), fontSize = 16.sp)
-        Text(p.displayName(), color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(p.displayName(), color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
     }
 }

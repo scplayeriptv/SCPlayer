@@ -221,6 +221,8 @@ private fun WidePalace(
                 Spacer(Modifier.width(if (compact) 6.dp else 12.dp))
                 ExpiryPill(playlistId, topBar = true)
                 Box(Modifier.weight(1f))
+                // البروفايل في الشريط العلوي، مش مزاحم أزرار كارت أكمل المشاهدة
+                ProfileChip(profile, onProfile, Modifier.widthIn(max = if (compact) 112.dp else 140.dp))
             }
             // المسرح المتوازن: عمود جانبي (أكمل المشاهدة فوق + صفها تحته بنفس العرض)
             // قصاد بوابات الأقسام بكامل الارتفاع — مفيش فراغات ولا صف تايه على جنب
@@ -230,7 +232,7 @@ private fun WidePalace(
             ) {
                 Column(
                     Modifier.weight(1.08f).fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp),
                 ) {
                     HeroText(
                         hero, poster, favs, compact, playlistId, playlistName, profile, onProfile,
@@ -372,7 +374,7 @@ private fun HeroText(
             ),
         )
         Column(
-            Modifier.fillMaxSize().padding(if (compact) 12.dp else 18.dp),
+            Modifier.fillMaxSize().padding(horizontal = if (compact) 12.dp else 18.dp, vertical = if (tiny) 9.dp else if (compact) 12.dp else 18.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -396,7 +398,7 @@ private fun HeroText(
                     maxLines = if (tiny) 1 else 2, overflow = TextOverflow.Ellipsis,
                     lineHeight = if (tiny) 22.sp else if (compact) 26.sp else 38.sp,
                 )
-                if (!hero?.group.isNullOrBlank()) {
+                if (!tiny && !hero?.group.isNullOrBlank()) {
                     Text(
                         hero!!.group, color = Color.White.copy(alpha = 0.8f),
                         fontSize = if (compact) 12.sp else 15.sp, maxLines = 1,
@@ -404,7 +406,7 @@ private fun HeroText(
                     )
                 }
                 if (progress != null && progress in 0.02f..0.98f) {
-                    Row(Modifier.fillMaxWidth().padding(top = if (compact) 7.dp else 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(top = if (tiny) 5.dp else if (compact) 7.dp else 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         val shownProgress by animateFloatAsState(progress, tween(500), label = "heroProgress")
                         Box(Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.25f))) {
                             Box(Modifier.fillMaxWidth(shownProgress).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(PremiumGold))
@@ -413,7 +415,7 @@ private fun HeroText(
                     }
                 }
                 Row(
-                    Modifier.fillMaxWidth().padding(top = if (compact) 9.dp else 16.dp),
+                    Modifier.fillMaxWidth().padding(top = if (tiny) 7.dp else if (compact) 9.dp else 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -421,14 +423,16 @@ private fun HeroText(
                     val shape = RoundedCornerShape(30.dp)
                     Row(
                         Modifier
+                            .height(if (compact) 40.dp else 48.dp)
+                            .widthIn(min = if (compact) 122.dp else 148.dp, max = if (compact) 150.dp else 180.dp)
                             .onFocusChanged { focused = it.isFocused }
                             .clip(shape)
                             .background(Brush.horizontalGradient(listOf(Color(0xFFE8C877), Color(0xFFB98A2E))))
                             .border(if (focused) 2.5.dp else 0.dp, if (focused) Color.White else Color.Transparent, shape)
                             .clickable(role = Role.Button, onClick = if (hero != null) onPlay else onLive)
-                            .padding(horizontal = if (compact) 20.dp else 28.dp, vertical = if (compact) 9.dp else 12.dp),
+                            .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                     ) {
                         Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color(0xFF1A1206), modifier = Modifier.size(22.dp))
                         Text(stringResource(R.string.dl_play), color = Color(0xFF1A1206), fontSize = if (compact) 14.sp else 17.sp, maxLines = 1, softWrap = false, fontWeight = FontWeight.ExtraBold)
@@ -452,10 +456,6 @@ private fun HeroText(
                                 tint = PremiumGold, modifier = Modifier.size(23.dp),
                             )
                         }
-                    }
-                    if (showPill) {
-                        Spacer(Modifier.weight(1f))
-                        ProfileChip(profile, onProfile, Modifier.widthIn(max = 132.dp))
                     }
                 }
             }
@@ -689,7 +689,7 @@ private fun ContinueCard(ch: Channel, compact: Boolean, cardW: androidx.compose.
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
     ) {
         Box(
-            Modifier.fillMaxWidth().height(if (compact) (cardW * 0.52f).coerceIn(48.dp, 72.dp) else 118.dp)
+            Modifier.fillMaxWidth().height(if (compact) (cardW * 0.46f).coerceIn(42.dp, 56.dp) else 118.dp)
                 .background(Color(0xFF16130C)),
             contentAlignment = Alignment.Center,
         ) {
