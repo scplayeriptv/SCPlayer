@@ -122,6 +122,9 @@ object SharedPlayer {
     /** إيقاف نهائي: الصوت يقف فورًا وما يكملش في الخلفية. */
     fun stop() {
         suppressUrl = loadedUrl
+        // الإيقاف النهائي بينهي الجلسة: دخول القائمة بعد كده يدويًا يشغّل
+        // القناة المسترجعة، مش يفضل واقف بإيقاف قديم من جلسة فاتت.
+        userPaused = false
         instance?.let {
             it.playWhenReady = false
             it.pause()

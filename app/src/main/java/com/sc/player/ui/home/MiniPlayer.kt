@@ -112,41 +112,69 @@ internal fun MiniPlayer(url: String?, modifier: Modifier = Modifier, onTap: () -
             // الإيقاف الحقيقي بيحصل في onDispose لما نسيب الشاشة فعلًا.
             return@LaunchedEffect
         }
+        // راجعين مباشرة من ملء الشاشة لنفس القناة؟ ده بس اللي يحترم إيقاف
+        // المستخدم/مؤقّت النوم. دخول القائمة من الرئيسية أو اختيار قناة
+        // يدويًا = تشغيل فعلي دايمًا، حتى لو فيه أعلام إيقاف قديمة.
+        val returning = com.sc.player.data.SharedPlayer.returnUrl == url
+        com.sc.player.data.SharedPlayer.returnUrl = null
+        val stayPaused = returning && (com.sc.player.data.SharedPlayer.userPaused ||
+            com.sc.player.data.SharedPlayer.suppressAutoPlay)
+        if (!stayPaused) {
+            com.sc.player.data.SharedPlayer.userPaused = false
+            com.sc.player.data.SharedPlayer.suppressAutoPlay = false
+            com.sc.player.data.SharedPlayer.suppressUrl = null
+        }
         // راجعين من ملء الشاشة لنفس القناة: البث شغّال أصلًا، نكمل فورًا
         // من غير setMediaItem/prepare فمفيش تجميد ولا إعادة تحميل.
         if (com.sc.player.data.SharedPlayer.isLoaded(url)) {
             buffering = player.playbackState == Player.STATE_BUFFERING
-            // حالة التشغيل تتزامن: لو وقّف بنفسه في ملء الشاشة المعاينة تفضل واقفة.
-            if (!com.sc.player.data.SharedPlayer.suppressAutoPlay &&
-                !com.sc.player.data.SharedPlayer.userPaused
-            ) player.playWhenReady = true
-            com.sc.player.data.SharedPlayer.suppressAutoPlay = false
-            if (com.sc.player.data.SharedPlayer.returnUrl == url) {
-                com.sc.player.data.SharedPlayer.returnUrl = null
-            }
+            if (!stayPaused) player.playWhenReady = true
             return@LaunchedEffect
         }
         // قناة جديدة بالاختيار: مهلة قصيرة عشان التقليب السريع ما يحمّلش كل قناة.
         // لكن الرجوع من ملء الشاشة (mpv مثلًا والمشغّل اتدمر) من غير مهلة خالص.
-        val returning = com.sc.player.data.SharedPlayer.returnUrl == url
-        if (returning) com.sc.player.data.SharedPlayer.returnUrl = null
         if (!returning) delay(600)
-        // اختيار قناة جديدة = تشغيل؛ الرجوع واقف من ملء الشاشة = يفضل واقف.
-        val stayPaused = returning && com.sc.player.data.SharedPlayer.userPaused
-        if (!stayPaused) com.sc.player.data.SharedPlayer.userPaused = false
         com.sc.player.data.SharedPlayer.loadedUrl = url
+        buffering = true
         player.setMediaItem(MediaItem.Builder().setUri(url).setMediaId(url).build())
         player.prepare()
-        // بث اتوقف قصدًا (قفل PiP/مؤقّت نوم): المعاينة ما ترجعش تشغّله لوحدها.
-        val suppressed = com.sc.player.data.SharedPlayer.suppressAutoPlay &&
-            com.sc.player.data.SharedPlayer.suppressUrl == url
-        player.playWhenReady = !suppressed && !stayPaused
+        player.playWhenReady = !stayPaused
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }
+    // مراقب تجمّد المعاينة: بث مباشر واقف على فريم ثابت (اتصال ميت بعد
+    // إيقاف طويل مثلًا) وplayWhenReady شغال → إعادة اتصال مرة واحدة لنفس
+    // القناة بدل ما يفضل متجمد لحد ما المستخدم يغيّر القناة.
+    LaunchedEffect(url) {
+        if (url == null) return@LaunchedEffect
+        var lastPos = -1L
+        var stuck = 0
+        var reloaded = false
+        while (true) {
+            delay(1000)
+            if (player.currentMediaItem?.mediaId != url || !player.playWhenReady ||
+                com.sc.player.data.SharedPlayer.userPaused ||
+                player.playbackState == Player.STATE_IDLE ||
+                player.playbackState == Player.STATE_ENDED
+            ) {
+                stuck = 0; lastPos = -1L; continue
+            }
+            val pos = player.currentPosition
+            if (pos == lastPos) stuck++ else { stuck = 0; lastPos = pos; reloaded = false }
+            if (stuck >= 5 && !reloaded) {
+                reloaded = true; stuck = 0; lastPos = -1L
+                com.sc.player.data.SharedPlayer.loadedUrl = url
+                buffering = true
+                player.setMediaItem(MediaItem.Builder().setUri(url).setMediaId(url).build())
+                player.prepare()
+                player.playWhenReady = true
+            }
+        }
+    }
+    // مفيش إيقاف على ON_STOP هنا (وجهة تنقّل، بييجي عند تبديل الشاشات)؛
+    // خروج التطبيق بيوقفه MainActivity.onStop. الرجوع للتطبيق يكمل البث
+    // إلا لو المستخدم وقّفه بنفسه أو مؤقّت النوم قفله.
     LifecycleEventEffect(Lifecycle.Event.ON_START) {
-        val suppressed = com.sc.player.data.SharedPlayer.suppressAutoPlay &&
-            com.sc.player.data.SharedPlayer.suppressUrl == url
-        if (url != null && !failed && !suppressed &&
+        if (url != null && !failed &&
+            !com.sc.player.data.SharedPlayer.suppressAutoPlay &&
             !com.sc.player.data.SharedPlayer.userPaused &&
             player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED
         ) player.play()

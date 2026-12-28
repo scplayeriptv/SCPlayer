@@ -94,8 +94,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
@@ -201,8 +199,10 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
             PipState.playerActive = false
             PipState.inPip.value = false
             // الرجوع للقائمة: المعاينة تكمل نفس القناة فورًا بنفس حالة التشغيل.
+            // userPaused بيتحط بس لما المستخدم يوقف بنفسه (toggle)؛ ما نشتقوش
+            // من playWhenReady هنا، لأن أي إيقاف قسري لحظة الخروج كان بيتحسب
+            // إيقاف مستخدم والمعاينة تفضل متجمدة.
             com.sc.player.data.SharedPlayer.returnUrl = exitChannel.url
-            com.sc.player.data.SharedPlayer.userPaused = !player.playWhenReady
         }
     }
     LaunchedEffect(ratio) { PipState.ratio = ratio }
@@ -245,6 +245,7 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
             if (left <= 0L) {
                 player.pause()
                 com.sc.player.data.SharedPlayer.suppressAutoPlay = true
+                com.sc.player.data.SharedPlayer.suppressUrl = channel.url
                 cast.stop()
                 onBack()
                 break
@@ -369,7 +370,7 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
             player.playWhenReady = true
         }
     }
-    // مراقب التجمّد: لو الصورة واقفة (تحميل أو فريم ثابت) أكتر من 9 ثواني من غير ما المستخدم يعمل pause → نعيد الاتصال
+    // مراقب التجمّد: لو الصورة واقفة (تحميل أو فريم ثابت) أكتر من 5 ثواني من غير ما المستخدم يعمل pause → نعيد الاتصال
     LaunchedEffect(player, autoReconnect) {
         var lastPos = -1L
         var stuck = 0
@@ -382,7 +383,7 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
             }
             val pos = player.currentPosition
             if (pos == lastPos) stuck++ else { stuck = 0; lastPos = pos }
-            if (stuck >= 9) {
+            if (stuck >= 5) {
                 stuck = 0; lastPos = -1L
                 attempt = maxOf(1, minOf(attempt, 2))
                 retryKey++
@@ -446,10 +447,10 @@ fun PlayerScreen(startIndex: Int, onBack: () -> Unit) {
         }
     }
 
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
-        saveNow()
-        if (!bgPlay) player.pause()
-    }
+    // مفيش إيقاف على ON_STOP هنا: LocalLifecycleOwner جوه NavHost هو وجهة
+    // التنقّل، وON_STOP بييجي عند الرجوع للقائمة (pop) مش بس عند خروج
+    // التطبيق، فكان بيوقف البث المشترك والمعاينة ترجع متجمدة. خروج التطبيق
+    // نفسه بيوقفه MainActivity.onStop، وحفظ الموضع بيحصل في onDispose.
 
     // ملء الشاشة + بالعرض + الشاشة تفضل منوّرة
     DisposableEffect(Unit) {
